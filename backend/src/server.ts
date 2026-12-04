@@ -25,6 +25,10 @@ import {
 } from "./engine/freecadBridge.js";
 import { generateFreeCadMoldScript } from "./engine/freecadMacroGenerator.js";
 import {
+  runMultiAgentSelfEvolution,
+  runPostDeliveryRefinementLoop,
+} from "./engine/multiAgentOrchestrator.js";
+import {
   distillExperienceFromDocument,
   distillExperienceFromSession,
   extractPolicyPatchFromText,
@@ -1082,6 +1086,74 @@ export function createApp(options?: { persistToDisk?: boolean }) {
       `attachment; filename="${session.sessionId}-engineering-report.json"`
     );
     res.send(JSON.stringify(session, null, 2));
+  });
+
+  // V7.0: Post-Delivery Natural-Language Refinement Self-Loop (终审自然语言改进自循环)
+  app.post("/api/sessions/:id/refine", (req, res) => {
+    const session = store.get(req.params.id);
+    if (!session) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+    const parsed = z
+      .object({
+        instruction: z.string().min(2, "请输入改进需求描述"),
+        autoOptimize: z.boolean().optional(),
+        saveEvolutionToKb: z.boolean().optional(),
+      })
+      .safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? "改进请求参数无效" });
+      return;
+    }
+    try {
+      const result = runPostDeliveryRefinementLoop(session, parsed.data.instruction, {
+        autoOptimize: parsed.data.autoOptimize,
+        saveEvolutionToKb: parsed.data.saveEvolutionToKb,
+      });
+      store.save(result.session);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "自循环重算失败" });
+    }
+  });
+
+  // V7.0: Explicit 4-Agent Adversarial Review, Auto-Heal & Self-Evolution
+  app.post("/api/sessions/:id/multi-agent-evolve", (req, res) => {
+    const session = store.get(req.params.id);
+    if (!session) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+    const parsed = z
+      .object({
+        autoOptimize: z.boolean().optional(),
+        saveEvolutionToKb: z.boolean().optional(),
+      })
+      .safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: "多 Agent 进化参数无效" });
+      return;
+    }
+    try {
+      const evolution = runMultiAgentSelfEvolution(session, {
+        autoOptimize: parsed.data.autoOptimize ?? true,
+        saveEvolutionToKb: parsed.data.saveEvolutionToKb ?? true,
+      });
+      session.messages.push(
+        createChatMessage(
+          "system",
+          `**🤖 多 Agent 对抗审查与自进化完成（Gen ${evolution.generation} · 评分 ${evolution.initialScore} → ${evolution.finalScore}/100）**\n` +
+            `• 设计 Agent → 审查 Agent → 优化 Agent → 进化 Agent 已完成 2 轮收敛博弈，当前经验库共沉淀 **${evolution.evolvedRuleCount}** 条工程策略。`,
+          `4-Agent · Gen ${evolution.generation}`,
+          evolution.converged ? "PASS" : "WARN"
+        )
+      );
+      store.save(session);
+      res.json({ session, evolution });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "多 Agent 进化执行失败" });
+    }
   });
 
   // Production / Docker SPA static serving when frontend/dist exists

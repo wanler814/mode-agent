@@ -2,10 +2,12 @@ import type {
   CadPluginTarget,
   LearnedCaseItem,
   LearnedPolicyPatch,
+  MultiAgentEvolutionState,
   NodeId,
   PresetCase,
   ReasoningStep,
   RecalcDiff,
+  RefinementIteration,
   StateTransitionEdge,
   WorkflowSession,
 } from "@mold-agent/shared";
@@ -298,6 +300,36 @@ export const api = {
     requestJson<{ session: WorkflowSession }>(`/sessions/${sessionId}/override-rule`, {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  refineSession: (
+    sessionId: string,
+    body: {
+      instruction: string;
+      autoOptimize?: boolean;
+      saveEvolutionToKb?: boolean;
+    }
+  ) =>
+    requestJson<{
+      session: WorkflowSession;
+      iteration: RefinementIteration;
+      evolution: MultiAgentEvolutionState;
+    }>(`/sessions/${sessionId}/refine`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  runMultiAgentEvolution: (
+    sessionId: string,
+    body?: {
+      autoOptimize?: boolean;
+      saveEvolutionToKb?: boolean;
+    }
+  ) =>
+    requestJson<{
+      session: WorkflowSession;
+      evolution: MultiAgentEvolutionState;
+    }>(`/sessions/${sessionId}/multi-agent-evolve`, {
+      method: "POST",
+      body: JSON.stringify(body ?? { autoOptimize: true, saveEvolutionToKb: true }),
     }),
   getFreeCadStatus: () => requestJson<{ status: FreeCadStatusInfo }>("/freecad/status"),
   freecadAddonZipUrl: () => `${API_BASE}/freecad/addon-zip`,

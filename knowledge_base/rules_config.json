@@ -145,6 +145,22 @@
       "corrosive": false,
       "abrasive_gf": false,
       "expensive_resin": false
+    },
+    "PBT+30%GF": {
+      "name": "PBT+30%GF（精密光学/传感器支架高刚性低吸湿料）",
+      "shrinkage_pct": [0.35, 0.95],
+      "shrinkage_flow_pct": 0.35,
+      "shrinkage_transverse_pct": 0.95,
+      "recommended_wall_mm": [1.8, 2.8],
+      "min_wall_mm": 1.2,
+      "max_wall_mm": 3.5,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 140,
+      "vent_depth_mm": [0.015, 0.025],
+      "vent_depth_si": [1.5, 2.5],
+      "corrosive": false,
+      "abrasive_gf": true,
+      "expensive_resin": true
     }
   },
   "precision_tolerance_standards": {

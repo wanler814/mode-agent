@@ -40,7 +40,7 @@ describe("V4.0 Express REST API End-to-End, Step-by-Step, Exporters & Continual 
     expect(health.status).toBe("ok");
 
     const presetsRes = await fetch(`${baseUrl}/api/presets`).then((r) => r.json());
-    expect(presetsRes.presets).toHaveLength(5);
+    expect(presetsRes.presets).toHaveLength(7);
     expect(presetsRes.presets[0].id).toBe("preset-cowl-grille-flagship");
 
     const createdRes = await fetch(`${baseUrl}/api/sessions`, {
@@ -711,5 +711,127 @@ describe("V4.0 Express REST API End-to-End, Step-by-Step, Exporters & Continual 
     expect(zipBuf[1]).toBe(0x4b); // 'K'
     expect(zipBuf.toString("latin1")).toContain("MoldAgentBridge/package.xml");
     expect(zipBuf.toString("latin1")).toContain("install-freecad-addon.ps1");
+  }, 15000);
+
+  it("V7.0: 3-tier industrial precision (TG4/TG6/TG8), freeform/concave-convex compensation & 3 distinct automotive structural parts", async () => {
+    // 1. Tier A: 激光雷达光学定位支架 (±0.04mm / DIN TG4 / PBT+30%GF)
+    const tierARes = await fetch(`${baseUrl}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presetId: "preset-lidar-optical-precision" }),
+    });
+    expect(tierARes.status).toBe(201);
+    const tierA = (await tierARes.json()) as { session: WorkflowSession };
+    const pcA = tierA.session.nodes.node1.deliverable!.precisionControl;
+    expect(pcA.precisionTier).toBe("ULTRA_PRECISION");
+    expect(pcA.productToleranceMm).toBe(0.04);
+    expect(pcA.cncStepoverMm).toBe(0.04);
+    expect(pcA.reversePreCamberMm).toBeGreaterThan(0);
+    expect(pcA.freeformCompensationNote).toContain("5 轴");
+    expect(pcA.concaveConvexControlNote).toContain("慢走丝");
+
+    // 2. Tier B: 汽车前窗盖 (±0.20mm / DIN TG6)
+    const tierBRes = await fetch(`${baseUrl}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presetId: "preset-cowl-grille-flagship" }),
+    });
+    expect(tierBRes.status).toBe(201);
+    const tierB = (await tierBRes.json()) as { session: WorkflowSession };
+    const pcB = tierB.session.nodes.node1.deliverable!.precisionControl;
+    expect(pcB.precisionTier).toBe("CLASS_A_SURFACE");
+    expect(pcB.cncStepoverMm).toBe(0.12);
+
+    // 3. Tier C: 动力电池包线束结构支架 (±0.45mm / DIN TG8 / PA66+30%GF)
+    const tierCRes = await fetch(`${baseUrl}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presetId: "preset-battery-bracket-structural" }),
+    });
+    expect(tierCRes.status).toBe(201);
+    const tierC = (await tierCRes.json()) as { session: WorkflowSession };
+    const pcC = tierC.session.nodes.node1.deliverable!.precisionControl;
+    expect(pcC.precisionTier).toBe("GENERAL_STRUCTURAL");
+    expect(pcC.cncStepoverMm).toBe(0.28);
+
+    // 4. Verify FreeCAD macro generates distinct geometry builders for all 3 parts
+    const macroA = await (
+      await fetch(`${baseUrl}/api/sessions/${tierA.session.sessionId}/export/fcmacro`)
+    ).text();
+    const macroC = await (
+      await fetch(`${baseUrl}/api/sessions/${tierC.session.sessionId}/export/fcmacro`)
+    ).text();
+    expect(macroA).toContain("precision_optical_bracket");
+    expect(macroC).toContain("industrial_structural_bracket");
+  }, 15000);
+
+  it("V7.0: 4-Agent adversarial self-evolution & post-delivery natural-language refinement self-loop", async () => {
+    const createRes = await fetch(`${baseUrl}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presetId: "preset-cowl-grille-flagship" }),
+    });
+    expect(createRes.status).toBe(201);
+    const { session } = (await createRes.json()) as { session: WorkflowSession };
+    const sid = session.sessionId;
+
+    // 1. Trigger post-delivery natural-language refinement self-loop with explicit Chinese engineering improvements
+    const refineRes = await fetch(`${baseUrl}/api/sessions/${sid}/refine`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        instruction: "提高精度至精密级 ±0.04mm，把拔模加大到 4.5 度，滑块切换液压油缸，并修复分模缝隙",
+        autoOptimize: true,
+        saveEvolutionToKb: false,
+      }),
+    });
+    expect(refineRes.status).toBe(200);
+    const refined = (await refineRes.json()) as {
+      session: WorkflowSession;
+      iteration: {
+        versionNo: number;
+        scoreBefore: number;
+        scoreAfter: number;
+        verdict: string;
+      };
+      evolution: {
+        generation: number;
+        initialScore: number;
+        finalScore: number;
+        messages: Array<{ agentRole: string }>;
+      };
+    };
+
+    expect(refined.iteration.versionNo).toBe(1);
+    expect(refined.iteration.scoreAfter).toBeGreaterThanOrEqual(refined.iteration.scoreBefore);
+    expect(refined.session.nodes.node1.deliverable?.draftAngleDeg).toBe(4.5);
+    expect(refined.session.nodes.node1.deliverable?.precisionControl.precisionTier).toBe("ULTRA_PRECISION");
+    expect(
+      refined.session.nodes.node2.deliverable?.mechanisms.some((m) => m.driveType === "HYDRAULIC_CYLINDER")
+    ).toBe(true);
+    expect(
+      refined.session.nodes.node1.deliverable?.formingParting.partingFaults.every((f) => f.status === "FIXED")
+    ).toBe(true);
+
+    // Verify all 4 explicit Agent roles participated in the evolution loop
+    const roles = new Set(refined.evolution.messages.map((m) => m.agentRole));
+    expect(roles.has("DESIGNER")).toBe(true);
+    expect(roles.has("REVIEWER")).toBe(true);
+    expect(roles.has("OPTIMIZER")).toBe(true);
+    expect(roles.has("EVOLUTION")).toBe(true);
+
+    // 2. Trigger standalone multi-agent evolution endpoint -> increments generation to Gen 2
+    const evolveRes = await fetch(`${baseUrl}/api/sessions/${sid}/multi-agent-evolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ autoOptimize: true, saveEvolutionToKb: false }),
+    });
+    expect(evolveRes.status).toBe(200);
+    const evolved = (await evolveRes.json()) as {
+      session: WorkflowSession;
+      evolution: { generation: number; finalScore: number };
+    };
+    expect(evolved.evolution.generation).toBe(2);
+    expect(evolved.evolution.finalScore).toBeGreaterThanOrEqual(88);
   }, 15000);
 });

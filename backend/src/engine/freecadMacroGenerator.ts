@@ -171,11 +171,20 @@ export function generateFreeCadMoldScript(
     Steel_Grade: steelGrade,
   };
 
+  const productCategory =
+    session.partSpec.productCategory ??
+    (/雷达|光学|传感器|镜头/.test(partName)
+      ? "precision_optical_bracket"
+      : /电池|线束|护板|结构支架/.test(partName)
+        ? "industrial_structural_bracket"
+        : "automotive_cowl_grille");
+
   const configObj = {
     sessionId: session.sessionId,
     serverUrl: opts.serverUrl?.trim() || "http://127.0.0.1:3001",
     reviewOverlay: opts.reviewOverlay ?? null,
     partName,
+    productCategory,
     materialName,
     assemblyMode,
     maxIdx,
@@ -530,92 +539,149 @@ def build_mold_assembly(cfg, existing_doc=None):
             print(f"[MoldAgent] Customer STEP read fallback: {exc}")
 
     if part_solid is None:
-        arc_depth = pW * 0.28
-        # Visual shell thickness responds proportionally to wall_t while keeping crisp B-Rep stability
-        shell_t = max(5.5, min(14.0, wall_t * 3.0))
-        section_wires = []
-        stations = [-1.0, -0.78, -0.52, -0.25, 0.0, 0.25, 0.52, 0.78, 1.0]
-        for s in stations:
-            x = s * (pL / 2.0)
-            sweep_y = -arc_depth * (s * s)
-            crown_z = pH * 0.14 * (1.0 - s * s)
-            loc_w = pW * (1.0 - 0.15 * (s * s))
-            half_w = loc_w / 2.0
-            pts = [
-                App.Vector(x, sweep_y + half_w, crown_z + 10.0),
-                App.Vector(x, sweep_y + half_w * 0.78, crown_z + pH * 0.24),
-                App.Vector(x, sweep_y + half_w * 0.22, crown_z + pH * 0.34),
-                App.Vector(x, sweep_y - half_w * 0.35, crown_z + pH * 0.44),
-                App.Vector(x, sweep_y - half_w * 0.74, crown_z + pH * 0.78),
-                App.Vector(x, sweep_y - half_w, crown_z + pH * 0.84),
-                App.Vector(x, sweep_y - half_w, crown_z + pH * 0.84 - shell_t),
-                App.Vector(x, sweep_y - half_w * 0.72, crown_z + pH * 0.78 - shell_t),
-                App.Vector(x, sweep_y - half_w * 0.34, crown_z + pH * 0.44 - shell_t),
-                App.Vector(x, sweep_y + half_w * 0.22, crown_z + pH * 0.34 - shell_t),
-                App.Vector(x, sweep_y + half_w * 0.76, crown_z + pH * 0.24 - shell_t),
-                App.Vector(x, sweep_y + half_w, crown_z + 10.0 - shell_t),
-            ]
-            pts.append(pts[0])
-            section_wires.append(Part.makePolygon(pts))
-
-        cowl_body = Part.makeLoft(section_wires, True, True)
-
-        for side in (-1.0, 1.0):
-            ex = side * (pL * 0.485)
-            ey = -arc_depth * 0.94
+        cat = cfg.get("productCategory", "automotive_cowl_grille")
+        if cat == "precision_optical_bracket":
+            # Tier A Ultra-Precision Lidar Optical Positioning Bracket:
+            # Stepped optical datum base + raised lens turret + dual circular recessed optical bores + 4 precision alignment dowels
+            base_plate = box_centered_xy(pL, pW, 0.0, pH * 0.38)
+            turret = box_centered_xy(pL * 0.72, pW * 0.74, pH * 0.34, pH * 0.92)
+            opt_body = base_plate.fuse(turret)
+            # 4 corner precision dowel datum bosses
+            for sx in (-1.0, 1.0):
+                for sy in (-1.0, 1.0):
+                    dowel = Part.makeCylinder(max(5.0, pW * 0.07), pH * 0.56, App.Vector(sx * pL * 0.41, sy * pW * 0.36, 0.0), App.Vector(0, 0, 1))
+                    bore = Part.makeCylinder(max(2.5, pW * 0.032), pH * 0.80, App.Vector(sx * pL * 0.41, sy * pW * 0.36, -5.0), App.Vector(0, 0, 1))
+                    try:
+                        opt_body = opt_body.fuse(dowel).cut(bore)
+                    except Exception:
+                        pass
+            # Dual recessed precision optical sensor lens bores
+            lens_r = max(12.0, min(pW * 0.28, pL * 0.16))
+            for side in (-1.0, 1.0):
+                lens_ring = Part.makeCylinder(lens_r * 1.18, pH * 0.22, App.Vector(side * pL * 0.19, 0.0, pH * 0.82), App.Vector(0, 0, 1))
+                lens_hole = Part.makeCylinder(lens_r, pH * 1.20, App.Vector(side * pL * 0.19, 0.0, -5.0), App.Vector(0, 0, 1))
+                try:
+                    opt_body = opt_body.fuse(lens_ring).cut(lens_hole)
+                except Exception:
+                    pass
+            part_solid = opt_body
+            print("[MoldAgent] Tier A Precision Lidar Optical Bracket built cleanly.")
+        elif cat == "industrial_structural_bracket":
+            # Tier C General Industrial Battery Harness Structural Bracket:
+            # Rugged U-channel carrier + waffle internal stiffening ribs + side mounting ears with bolt holes
+            outer_u = box_centered_xy(pL, pW, 0.0, pH)
+            inner_cut = box_centered_xy(pL * 0.84, pW * 0.72, pH * 0.24, pH * 1.10)
             try:
-                cowl_body = cowl_body.fuse(box_centered_xy(pL * 0.036, pW * 0.72, 2.0, pH * 0.62, ex, ey))
+                struct_body = outer_u.cut(inner_cut)
+            except Exception:
+                struct_body = outer_u
+            # Internal waffle reinforcement ribs
+            ribs = []
+            for i in range(5):
+                rx = -pL * 0.34 + (pL * 0.68 * i) / 4.0
+                ribs.append(box_centered_xy(max(6.0, pL * 0.025), pW * 0.74, pH * 0.22, pH * 0.72, rx, 0.0))
+            ribs.append(box_centered_xy(pL * 0.84, max(6.0, pW * 0.05), pH * 0.22, pH * 0.72, 0.0, 0.0))
+            try:
+                struct_body = struct_body.fuse(Part.makeCompound(ribs))
+            except Exception:
+                pass
+            # Side mounting ear flanges with thru-bolt holes
+            for side in (-1.0, 1.0):
+                ear = box_centered_xy(pL * 0.14, pW * 0.56, 0.0, pH * 0.26, side * (pL * 0.54), 0.0)
+                bolt = Part.makeCylinder(max(5.0, pW * 0.055), pH * 0.60, App.Vector(side * (pL * 0.55), 0.0, -5.0), App.Vector(0, 0, 1))
+                try:
+                    struct_body = struct_body.fuse(ear).cut(bolt)
+                except Exception:
+                    pass
+            part_solid = struct_body
+            print("[MoldAgent] Tier C Industrial Battery Harness Structural Bracket built cleanly.")
+        else:
+            arc_depth = pW * 0.28
+            # Visual shell thickness responds proportionally to wall_t while keeping crisp B-Rep stability
+            shell_t = max(5.5, min(14.0, wall_t * 3.0))
+            section_wires = []
+            stations = [-1.0, -0.78, -0.52, -0.25, 0.0, 0.25, 0.52, 0.78, 1.0]
+            for s in stations:
+                x = s * (pL / 2.0)
+                sweep_y = -arc_depth * (s * s)
+                crown_z = pH * 0.14 * (1.0 - s * s)
+                loc_w = pW * (1.0 - 0.15 * (s * s))
+                half_w = loc_w / 2.0
+                pts = [
+                    App.Vector(x, sweep_y + half_w, crown_z + 10.0),
+                    App.Vector(x, sweep_y + half_w * 0.78, crown_z + pH * 0.24),
+                    App.Vector(x, sweep_y + half_w * 0.22, crown_z + pH * 0.34),
+                    App.Vector(x, sweep_y - half_w * 0.35, crown_z + pH * 0.44),
+                    App.Vector(x, sweep_y - half_w * 0.74, crown_z + pH * 0.78),
+                    App.Vector(x, sweep_y - half_w, crown_z + pH * 0.84),
+                    App.Vector(x, sweep_y - half_w, crown_z + pH * 0.84 - shell_t),
+                    App.Vector(x, sweep_y - half_w * 0.72, crown_z + pH * 0.78 - shell_t),
+                    App.Vector(x, sweep_y - half_w * 0.34, crown_z + pH * 0.44 - shell_t),
+                    App.Vector(x, sweep_y + half_w * 0.22, crown_z + pH * 0.34 - shell_t),
+                    App.Vector(x, sweep_y + half_w * 0.76, crown_z + pH * 0.24 - shell_t),
+                    App.Vector(x, sweep_y + half_w, crown_z + 10.0 - shell_t),
+                ]
+                pts.append(pts[0])
+                section_wires.append(Part.makePolygon(pts))
+
+            cowl_body = Part.makeLoft(section_wires, True, True)
+
+            for side in (-1.0, 1.0):
+                ex = side * (pL * 0.485)
+                ey = -arc_depth * 0.94
+                try:
+                    cowl_body = cowl_body.fuse(box_centered_xy(pL * 0.036, pW * 0.72, 2.0, pH * 0.62, ex, ey))
+                except Exception:
+                    pass
+
+            wiper_outer_r = max(20.0, pW * 0.095)
+            wiper_inner_r = max(10.0, wiper_outer_r * 0.48)
+            for side in (-1.0, 1.0):
+                s_w = side * 0.56
+                wx = s_w * (pL / 2.0)
+                wy = -arc_depth * (s_w * s_w) + pW * 0.08
+                wz = pH * 0.14 * (1.0 - s_w * s_w)
+                boss = Part.makeCylinder(wiper_outer_r, pH * 0.58, App.Vector(wx, wy, wz + 6.0), App.Vector(0, 0, 1))
+                hole = Part.makeCylinder(wiper_inner_r, pH * 1.10, App.Vector(wx, wy, wz - 15.0), App.Vector(0, 0, 1))
+                try:
+                    cowl_body = cowl_body.fuse(boss)
+                    cowl_body = cowl_body.cut(hole)
+                except Exception:
+                    pass
+
+            louver_span = pL * 0.44
+            slot_w = max(16.0, pL * 0.028)
+            slot_len_y = max(24.0, pW * 0.16)
+            slot_cutters = []
+            for row_y_off in (-pW * 0.11, pW * 0.12):
+                for i in range(9):
+                    t = -0.5 + i / 8.0
+                    lx = t * louver_span
+                    s_l = lx / (pL / 2.0)
+                    ly = -arc_depth * (s_l * s_l) + row_y_off
+                    slot_cutters.append(box_centered_xy(slot_w, slot_len_y, -20.0, pH * 1.15, lx, ly))
+            try:
+                cowl_body = cowl_body.cut(Part.makeCompound(slot_cutters))
             except Exception:
                 pass
 
-        wiper_outer_r = max(20.0, pW * 0.095)
-        wiper_inner_r = max(10.0, wiper_outer_r * 0.48)
-        for side in (-1.0, 1.0):
-            s_w = side * 0.56
-            wx = s_w * (pL / 2.0)
-            wy = -arc_depth * (s_w * s_w) + pW * 0.08
-            wz = pH * 0.14 * (1.0 - s_w * s_w)
-            boss = Part.makeCylinder(wiper_outer_r, pH * 0.58, App.Vector(wx, wy, wz + 6.0), App.Vector(0, 0, 1))
-            hole = Part.makeCylinder(wiper_inner_r, pH * 1.10, App.Vector(wx, wy, wz - 15.0), App.Vector(0, 0, 1))
+            under_ribs = [box_centered_xy(pL * 0.84, 8.0, 2.0, pH * 0.28, 0.0, -arc_depth * 0.35)]
+            clip_cnt = max(4, min(16, lifter_qty if lifter_qty > 0 else 8))
+            clip_span = pL * 0.80
+            for i in range(clip_cnt):
+                t = 0.5 if clip_cnt == 1 else i / float(clip_cnt - 1)
+                cx = -clip_span / 2.0 + clip_span * t
+                s_c = cx / (pL / 2.0)
+                cy = -arc_depth * (s_c * s_c) + (pW * 0.28 if i % 2 == 0 else -pW * 0.26)
+                cz_top = pH * 0.14 * (1.0 - s_c * s_c) + pH * 0.28
+                under_ribs.append(box_centered_xy(18.0, 16.0, -14.0, cz_top, cx, cy))
             try:
-                cowl_body = cowl_body.fuse(boss)
-                cowl_body = cowl_body.cut(hole)
+                cowl_body = cowl_body.fuse(Part.makeCompound(under_ribs))
             except Exception:
                 pass
 
-        louver_span = pL * 0.44
-        slot_w = max(16.0, pL * 0.028)
-        slot_len_y = max(24.0, pW * 0.16)
-        slot_cutters = []
-        for row_y_off in (-pW * 0.11, pW * 0.12):
-            for i in range(9):
-                t = -0.5 + i / 8.0
-                lx = t * louver_span
-                s_l = lx / (pL / 2.0)
-                ly = -arc_depth * (s_l * s_l) + row_y_off
-                slot_cutters.append(box_centered_xy(slot_w, slot_len_y, -20.0, pH * 1.15, lx, ly))
-        try:
-            cowl_body = cowl_body.cut(Part.makeCompound(slot_cutters))
-        except Exception:
-            pass
-
-        under_ribs = [box_centered_xy(pL * 0.84, 8.0, 2.0, pH * 0.28, 0.0, -arc_depth * 0.35)]
-        clip_cnt = max(4, min(16, lifter_qty if lifter_qty > 0 else 8))
-        clip_span = pL * 0.80
-        for i in range(clip_cnt):
-            t = 0.5 if clip_cnt == 1 else i / float(clip_cnt - 1)
-            cx = -clip_span / 2.0 + clip_span * t
-            s_c = cx / (pL / 2.0)
-            cy = -arc_depth * (s_c * s_c) + (pW * 0.28 if i % 2 == 0 else -pW * 0.26)
-            cz_top = pH * 0.14 * (1.0 - s_c * s_c) + pH * 0.28
-            under_ribs.append(box_centered_xy(18.0, 16.0, -14.0, cz_top, cx, cy))
-        try:
-            cowl_body = cowl_body.fuse(Part.makeCompound(under_ribs))
-        except Exception:
-            pass
-
-        part_solid = cowl_body
-        print("[MoldAgent] Sculpted curved Automotive Front Cowl Grille built cleanly.")
+            part_solid = cowl_body
+            print("[MoldAgent] Sculpted curved Automotive Front Cowl Grille built cleanly.")
 
     add_solid(
         part_sub,

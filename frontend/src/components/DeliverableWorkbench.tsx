@@ -43,8 +43,11 @@ interface Props {
   onAdvanceNextNode: () => void;
   onRunRemaining: () => void;
   onOpenTechDrawer: () => void;
+  onOpenAgentsDrawer?: () => void;
   busy: boolean;
   onPatchNode: (nodeId: NodeId, patch: Record<string, unknown>) => void;
+  onRefineSession?: (instruction: string, autoOptimize?: boolean) => Promise<void> | void;
+  onRunMultiAgentEvolution?: () => Promise<void> | void;
   onOverrideRule: (payload: {
     nodeId: NodeId;
     ruleCode?: string;
@@ -496,14 +499,18 @@ export function DeliverableWorkbench({
   onAdvanceNextNode,
   onRunRemaining,
   onOpenTechDrawer,
+  onOpenAgentsDrawer,
   busy,
   onPatchNode,
+  onRefineSession,
+  onRunMultiAgentEvolution,
   onOverrideRule,
   onDistillCurrentDiff,
 }: Props) {
   const [viewMode, setViewMode] = useState<"focus" | "overview">("focus");
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
   const [dismissedDiffAt, setDismissedDiffAt] = useState<string | null>(null);
+  const [refineText, setRefineText] = useState("");
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const diff = session.lastRecalcDiff;
 
@@ -1068,6 +1075,11 @@ export function DeliverableWorkbench({
                         </div>
                       }
                       sub={`需 ≥${n1.requiredDraftDeg}° · CNC 公差 ±${n1.precisionControl.moldCncToleranceMm}mm`}
+                    />
+                    <SheetRow
+                      label="精度分级与曲面/凹凸面补偿"
+                      value={`${n1.precisionControl.precisionTierLabel} · 步距 ${n1.precisionControl.cncStepoverMm}mm · 反变形预补偿 ${n1.precisionControl.reversePreCamberMm}mm`}
+                      sub={`${n1.precisionControl.cncMachiningStrategy} ｜ 曲面：${n1.precisionControl.freeformCompensationNote} ｜ 凹凸：${n1.precisionControl.concaveConvexControlNote}`}
                     />
                     <SheetRow
                       id="row-n1-stock"
@@ -1744,6 +1756,123 @@ export function DeliverableWorkbench({
                     dfmMdUrl={api.exportUrl(session.sessionId, "dfm-md")}
                     cadPayloadUrl={api.exportUrl(session.sessionId, "cad-payload")}
                   />
+
+                  {/* V7.0: Clean Post-Delivery Natural-Language Refinement Self-Loop Card */}
+                  {onRefineSession && (
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-indigo-950">
+                            🔄 终审自然语言改进自循环（提出改进意见 → 自动重算进入下一轮迭代）
+                          </div>
+                          <div className="text-[11px] text-indigo-800/90 mt-0.5">
+                            用自然语言描述想优化的方向（如精度、拔模、滑块、翘曲或钢材），4-Agent 后台自动审查收敛并支持一键同步 FreeCAD
+                          </div>
+                        </div>
+                        {onOpenAgentsDrawer && (
+                          <button
+                            type="button"
+                            onClick={onOpenAgentsDrawer}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-800 text-[11px] font-semibold cursor-pointer"
+                          >
+                            <Sparkles className="w-3 h-3" aria-hidden="true" />
+                            查看 4-Agent 进化轨迹
+                            {session.multiAgentEvolution ? ` (Gen ${session.multiAgentEvolution.generation})` : ""} ↗
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          "提高精度至精密级 ±0.04mm",
+                          "把拔模加大到 4.5 度并修复分模缝隙",
+                          "滑块切换液压油缸并升级 H13 钢材",
+                          "降低翘曲并优化随形冷却水路",
+                        ].map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setRefineText(chip)}
+                            className="px-2 py-0.5 rounded-full bg-white border border-indigo-200 hover:border-indigo-400 text-[11px] text-indigo-900 cursor-pointer disabled:opacity-50"
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={refineText}
+                          onChange={(e) => setRefineText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && refineText.trim().length >= 2 && !busy) {
+                              const msg = refineText.trim();
+                              setRefineText("");
+                              void onRefineSession(msg, true);
+                            }
+                          }}
+                          placeholder="例如：提高精度到 ±0.04mm，拔模改到 4.5 度，或自动优化所有告警项…"
+                          className="flex-1 min-w-[220px] rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                        />
+                        <button
+                          type="button"
+                          disabled={busy || refineText.trim().length < 2}
+                          onClick={() => {
+                            const msg = refineText.trim();
+                            setRefineText("");
+                            void onRefineSession(msg, true);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          提交改进进入下一轮
+                        </button>
+                        {onRunMultiAgentEvolution && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void onRunMultiAgentEvolution()}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                            多 Agent 自检自愈
+                          </button>
+                        )}
+                      </div>
+
+                      {(session.refinementHistory?.length ?? 0) > 0 && (
+                        <div className="pt-1.5 border-t border-indigo-200/70 space-y-1">
+                          <div className="text-[11px] font-semibold text-indigo-900">
+                            迭代演化记录（共 {session.refinementHistory!.length} 轮自循环）
+                          </div>
+                          <div className="space-y-1">
+                            {session.refinementHistory!
+                              .slice(-3)
+                              .reverse()
+                              .map((it) => (
+                                <div
+                                  key={it.versionNo}
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/90 border border-indigo-100 px-2.5 py-1.5 text-[11px]"
+                                >
+                                  <div className="min-w-0 truncate text-slate-700">
+                                    <span className="font-num font-bold text-indigo-700 mr-1.5">
+                                      v{it.versionNo}
+                                    </span>
+                                    <span className="font-medium text-slate-900">{it.userInstruction}</span>
+                                    <span className="text-slate-400"> · {it.parsedIntentSummary}</span>
+                                  </div>
+                                  <span className="shrink-0 font-num font-bold text-emerald-700">
+                                    {it.scoreBefore} → {it.scoreAfter} 分 ({it.verdict})
+                                  </span>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <ActionableEngineerChecklist
                     nodeId="node6"

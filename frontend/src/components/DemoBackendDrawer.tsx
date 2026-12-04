@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import {
   Activity,
+  Bot,
   Calculator,
   ClipboardCheck,
   Code2,
@@ -9,6 +10,7 @@ import {
   Layers,
   MailWarning,
   RotateCcw,
+  Sparkles,
   Wrench,
   X,
 } from "lucide-react";
@@ -25,7 +27,7 @@ import { AgentTracePanel } from "./AgentTracePanel";
 import { CadPluginPayloadPanel } from "./CadPluginPayloadPanel";
 import { FormulaProvenance } from "./FormulaProvenance";
 
-export type DemoDrawerTab = "trace" | "reviews" | "history" | "tech";
+export type DemoDrawerTab = "trace" | "agents" | "reviews" | "history" | "tech";
 
 interface Props {
   open: boolean;
@@ -41,6 +43,7 @@ interface Props {
   onSelectNode: (nodeId: NodeId) => void;
   onRollbackSnapshot: (snapshotId: string) => void;
   onSwitchCadPlugin: (nodeId: NodeId, plugin: CadPluginTarget) => void;
+  onRunMultiAgentEvolution?: () => void;
 }
 
 export function DemoBackendDrawer({
@@ -57,6 +60,7 @@ export function DemoBackendDrawer({
   onSelectNode,
   onRollbackSnapshot,
   onSwitchCadPlugin,
+  onRunMultiAgentEvolution,
 }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -116,14 +120,21 @@ export function DemoBackendDrawer({
           </button>
         </div>
 
-        {/* 4 Clean Tabs */}
+        {/* 5 Clean Tabs (including Multi-Agent Evolution) */}
         <div className="px-4 pt-2.5 border-b border-slate-200 flex gap-1 bg-white overflow-x-auto">
           {(
             [
-              { id: "trace", label: `AI 思考轨迹 (${traces.length})`, icon: Activity },
-              { id: "reviews", label: "三方评审与报警", icon: ClipboardCheck },
-              { id: "history", label: `特征树与回溯 (${snapshots.length})`, icon: History },
-              { id: "tech", label: "公式与外挂代码", icon: Calculator },
+              { id: "trace", label: `AI 思考 (${traces.length})`, icon: Activity },
+              {
+                id: "agents",
+                label: session.multiAgentEvolution
+                  ? `多 Agent 进化 (Gen ${session.multiAgentEvolution.generation})`
+                  : "多 Agent 进化",
+                icon: Bot,
+              },
+              { id: "reviews", label: "三方评审", icon: ClipboardCheck },
+              { id: "history", label: `回溯 (${snapshots.length})`, icon: History },
+              { id: "tech", label: "公式/外挂", icon: Calculator },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -160,6 +171,99 @@ export function DemoBackendDrawer({
                 isStreaming={isStreaming}
                 defaultExpanded
               />
+            </div>
+          )}
+
+          {activeTab === "agents" && (
+            <div className="space-y-3.5">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-indigo-950">
+                      多 Agent 协作对抗与自进化闭环（Designer ↔ Reviewer ↔ Optimizer ↔ Evolution）
+                    </div>
+                    <div className="text-[11px] text-indigo-800 mt-0.5">
+                      独立审查打分 → 跨节点自动整改收敛 → 蒸馏策略写入经验库
+                    </div>
+                  </div>
+                  {onRunMultiAgentEvolution && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onRunMultiAgentEvolution}
+                      className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      执行一轮自进化
+                    </button>
+                  )}
+                </div>
+
+                {session.multiAgentEvolution && (
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                    <div className="rounded-lg bg-white/90 border border-indigo-100 px-2 py-1.5">
+                      <div className="text-[10px] text-slate-500">进化代数</div>
+                      <div className="font-num text-sm font-extrabold text-indigo-700">
+                        Gen {session.multiAgentEvolution.generation}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-white/90 border border-indigo-100 px-2 py-1.5">
+                      <div className="text-[10px] text-slate-500">收敛评分变化</div>
+                      <div className="font-num text-sm font-extrabold text-emerald-700">
+                        {session.multiAgentEvolution.initialScore} → {session.multiAgentEvolution.finalScore}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-white/90 border border-indigo-100 px-2 py-1.5">
+                      <div className="text-[10px] text-slate-500">知识库沉淀规则</div>
+                      <div className="font-num text-sm font-extrabold text-slate-800">
+                        {session.multiAgentEvolution.evolvedRuleCount} 条
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {!session.multiAgentEvolution ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 space-y-1.5">
+                  <p className="font-semibold text-slate-800">尚未触发多 Agent 博弈审查</p>
+                  <p>
+                    点击上方「执行一轮自进化」，或在 06 终审节点底部的自然语言改进框中提交优化需求，后端 4 个专业 Agent 将自动完成设计基线汇总、独立体检打分、缺陷自愈整改与策略蒸馏沉淀。
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {session.multiAgentEvolution.messages.map((m) => {
+                    const tone =
+                      m.agentRole === "DESIGNER"
+                        ? "border-blue-200 bg-blue-50/50"
+                        : m.agentRole === "REVIEWER"
+                          ? "border-amber-200 bg-amber-50/50"
+                          : m.agentRole === "OPTIMIZER"
+                            ? "border-emerald-200 bg-emerald-50/60"
+                            : "border-purple-200 bg-purple-50/60";
+                    return (
+                      <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1.5 ${tone}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-900">{m.agentLabel}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-white/80 border border-slate-200 text-[10px] font-semibold text-slate-600">
+                            Round {m.round}
+                            {m.scoreAfter !== undefined ? ` · ${m.scoreAfter}/100` : ""}
+                          </span>
+                        </div>
+                        <div className="font-semibold text-slate-800">{m.actionTitle}</div>
+                        <p className="text-slate-600 leading-relaxed">{m.summary}</p>
+                        {m.findings.length > 0 && (
+                          <ul className="space-y-0.5 pt-1 text-[11px] text-slate-700 list-disc pl-4">
+                            {m.findings.map((f, idx) => (
+                              <li key={idx}>{f}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

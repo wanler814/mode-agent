@@ -503,29 +503,103 @@ export function evaluateNode1Dfm(
   const isCowlGrille =
     spec.productCategory === "automotive_cowl_grille" ||
     /前窗盖|前风窗|雨刮盖板|通风盖板/.test(spec.partName ?? "");
+  const isOpticalBracket =
+    spec.productCategory === "precision_optical_bracket" ||
+    /雷达|光学|传感器|镜头/.test(spec.partName ?? "");
+  const isStructuralBracket =
+    spec.productCategory === "industrial_structural_bracket" ||
+    /电池|线束|护板|结构支架/.test(spec.partName ?? "");
+
   const productToleranceMm =
-    spec.targetToleranceMm ?? (isCowlGrille ? 0.2 : prec.default_oem_gap_flush_mm);
+    spec.targetToleranceMm ??
+    (isOpticalBracket ? 0.04 : isCowlGrille ? 0.2 : isStructuralBracket ? 0.45 : prec.default_oem_gap_flush_mm);
   const moldCncToleranceMm = Math.round(productToleranceMm * prec.mold_tolerance_fraction * 1000) / 1000;
+
+  const precisionTier =
+    productToleranceMm <= 0.08
+      ? ("ULTRA_PRECISION" as const)
+      : productToleranceMm <= 0.28
+        ? ("CLASS_A_SURFACE" as const)
+        : ("GENERAL_STRUCTURAL" as const);
+
+  const precisionTierLabel =
+    precisionTier === "ULTRA_PRECISION"
+      ? "Tier A · 精密光学/传感器级 (DIN 16742 TG4)"
+      : precisionTier === "CLASS_A_SURFACE"
+        ? "Tier B · 汽车 A 级曲面外饰级 (DIN 16742 TG6)"
+        : "Tier C · 通用工业结构级 (DIN 16742 TG8)";
+
+  const cncStepoverMm =
+    precisionTier === "ULTRA_PRECISION" ? 0.04 : precisionTier === "CLASS_A_SURFACE" ? 0.12 : 0.28;
+  const reversePreCamberMm =
+    precisionTier === "ULTRA_PRECISION"
+      ? round2(Math.max(0.03, anisotropicDriftWarningMm * 0.55))
+      : precisionTier === "CLASS_A_SURFACE"
+        ? round2(Math.max(0.18, anisotropicDriftWarningMm * 0.25))
+        : 0;
+
+  const cncMachiningStrategy =
+    precisionTier === "ULTRA_PRECISION"
+      ? `5 轴联动高速精铣 (球刀步距 ${cncStepoverMm}mm) + 精密慢走丝 WEDM 镶件 + 镜面电火花清角`
+      : precisionTier === "CLASS_A_SURFACE"
+        ? `3+2 轴高速精铣 (球刀步距 ${cncStepoverMm}mm) + 关键卡口放电清角 + 激光精密蚀纹`
+        : `标准 3 轴高速 CNC (步距 ${cncStepoverMm}mm) + 常规直钻水路（优先成本与成型节拍）`;
+
+  const freeformCompensationNote =
+    precisionTier === "ULTRA_PRECISION"
+      ? `曲面/光学面精度提升：启用「反向预变形曲面补偿 (+${reversePreCamberMm}mm)」+ 曲率自适应密步距 5 轴精铣（残余峰高 ≤ 0.8μm）+ 模内型腔压力传感器闭环保压，消除自由曲面微翘曲。`
+      : precisionTier === "CLASS_A_SURFACE"
+        ? `大跨度曲面精度提升：非等比例各向异性放缩 + 翼子板两端反变形预拱 (+${reversePreCamberMm}mm) + 随形冷却控温 + 顺序阀末端补压，将长件面差收敛至 ±${productToleranceMm}mm。`
+        : `常规结构面：采用标准收缩补偿免复杂反变形修模，重点保障安装孔距与整体装配平面度满足 ±${productToleranceMm}mm。`;
+
+  const concaveConvexControlNote =
+    precisionTier === "ULTRA_PRECISION"
+      ? `凹凸面/阶梯定位面控制：精密凹槽与光学凸台全部拆分为独立慢走丝精磨镶件（配模间隙 ≤ 0.005mm），加强筋根部严格 ≤ 0.45t 杜绝背面缩痕与应力双折射。`
+      : precisionTier === "CLASS_A_SURFACE"
+        ? `凹凸面/狗窝结构控制：内凹狗窝区配独立隔水片水井定向降温，筋厚 ≤ 0.55t 防止正面 A 面缩印，分型面先避空后开 2–3 丝微缝杜绝凹凸转角困气烧焦。`
+        : `凹凸面/网格加强筋控制：适度保留加强筋刚性（≤ 0.65t），深凹区布置均衡顶杆防顶白变形，优先采用 P20/718H 经济钢材降本提效。`;
+
   const precisionControl = {
     productToleranceMm,
     moldCncToleranceMm,
-    dinGrade: prec.din_16742_grade,
+    dinGrade:
+      precisionTier === "ULTRA_PRECISION"
+        ? "DIN 16742 TG4（精密级）"
+        : precisionTier === "CLASS_A_SURFACE"
+          ? prec.din_16742_grade
+          : "DIN 16742 TG8（通用工业结构级）",
+    precisionTier,
+    precisionTierLabel,
+    cncMachiningStrategy,
+    cncStepoverMm,
+    reversePreCamberMm,
+    freeformCompensationNote,
+    concaveConvexControlNote,
     surfaceContinuity:
-      isCowlGrille || spec.surfaceFinish === "textured" || spec.surfaceFinish === "mirror"
-        ? prec.class_a_continuity
-        : "G1 相切连续（常规结构件）",
+      precisionTier === "ULTRA_PRECISION"
+        ? "G3 光学曲率平滑连续（SPI A-1 镜面）"
+        : isCowlGrille || spec.surfaceFinish === "textured" || spec.surfaceFinish === "mirror"
+          ? prec.class_a_continuity
+          : "G1 相切连续（常规结构件）",
     rpsDatumScheme: isCowlGrille
       ? prec.rps_datum_scheme
-      : "3-2-1 常规装配基准（主定位销孔 + 主分型基准面）",
-    cmmTrialLoopNote: `T0 首件须执行白光扫描 + CMM 三坐标全尺寸检测，针对与前挡玻璃/翼子板配合面（±${productToleranceMm}mm）实施 T1 省模二次修正。`,
+      : precisionTier === "ULTRA_PRECISION"
+        ? "精密双圆锥定位销 + 光学基准平面（重复定位精度 ≤ ±0.008mm）"
+        : "3-2-1 常规装配基准（主定位销孔 + 主分型基准面）",
+    cmmTrialLoopNote:
+      precisionTier === "ULTRA_PRECISION"
+        ? `T0/T1 必须执行三坐标 CMM 100% 关键孔位与曲面点云全检，针对光学安装面（±${productToleranceMm}mm）实施迭代精磨修镶件。`
+        : precisionTier === "CLASS_A_SURFACE"
+          ? `T0 首件须执行白光扫描 + CMM 三坐标全尺寸检测，针对与前挡玻璃/翼子板配合面（±${productToleranceMm}mm）实施 T1 省模二次修正。`
+          : `首件采用标准检具 + 关键装配孔距抽检（±${productToleranceMm}mm），快速转量产。`,
   };
 
   formulaTraces.push({
     id: "n1_precision_tolerance_chain",
-    label: "整车配合精度 → 模具 CNC 制造公差 1/3 分配",
-    formula: `T_mold = T_part (±${productToleranceMm}mm) × 1/3 = ±${moldCncToleranceMm}mm；曲面连续性=${precisionControl.surfaceContinuity}`,
-    computedValue: `产品 ±${productToleranceMm}mm → 模具加工 ±${moldCncToleranceMm}mm`,
-    threshold: `模具制造公差 ≤ 产品公差 1/3 (${prec.din_16742_grade})`,
+    label: "整车配合精度 → 模具 CNC 制造公差 1/3 分配与曲面/凹凸面补偿",
+    formula: `等级=${precisionTierLabel}；T_mold = ±${productToleranceMm}×1/3 = ±${moldCncToleranceMm}mm；步距=${cncStepoverMm}mm；反变形预补偿=+${reversePreCamberMm}mm`,
+    computedValue: `产品 ±${productToleranceMm}mm → 模具 ±${moldCncToleranceMm}mm · 步距 ${cncStepoverMm}mm`,
+    threshold: `模具制造公差 ≤ 产品公差 1/3 (${precisionControl.dinGrade})`,
     status: "PASS",
     sourceRef: "rules_config.json#precision_tolerance_standards",
   });

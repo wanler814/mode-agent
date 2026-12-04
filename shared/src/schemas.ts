@@ -86,7 +86,14 @@ export const PartSpecSchema = z.object({
   polishGrade: PolishGradeSchema.optional(),
   cadPlugin: CadPluginTargetSchema.optional(),
   targetToleranceMm: z.number().optional(),
-  productCategory: z.enum(["general", "automotive_cowl_grille"]).optional(),
+  productCategory: z
+    .enum([
+      "general",
+      "automotive_cowl_grille",
+      "precision_optical_bracket",
+      "industrial_structural_bracket",
+    ])
+    .optional(),
   specialProcessNotes: z.array(z.string()).optional(),
 });
 export type PartSpec = z.infer<typeof PartSpecSchema>;
@@ -166,10 +173,19 @@ export interface CavityScalingSpec {
   note: string;
 }
 
+export type PrecisionTier = "ULTRA_PRECISION" | "CLASS_A_SURFACE" | "GENERAL_STRUCTURAL";
+
 export interface PrecisionControlSpec {
   productToleranceMm: number;
   moldCncToleranceMm: number;
   dinGrade: string;
+  precisionTier: PrecisionTier;
+  precisionTierLabel: string;
+  cncMachiningStrategy: string;
+  cncStepoverMm: number;
+  reversePreCamberMm: number;
+  freeformCompensationNote: string;
+  concaveConvexControlNote: string;
   surfaceContinuity: string;
   rpsDatumScheme: string;
   cmmTrialLoopNote: string;
@@ -691,6 +707,44 @@ export interface NodeOverrides {
   };
 }
 
+export type AgentRoleId = "DESIGNER" | "REVIEWER" | "OPTIMIZER" | "EVOLUTION";
+
+export interface MultiAgentMessage {
+  id: string;
+  round: number;
+  agentRole: AgentRoleId;
+  agentLabel: string;
+  actionTitle: string;
+  summary: string;
+  findings: string[];
+  appliedPatchSummary?: string;
+  scoreAfter?: number;
+  timestamp: string;
+}
+
+export interface MultiAgentEvolutionState {
+  generation: number;
+  initialScore: number;
+  finalScore: number;
+  converged: boolean;
+  roundsRun: number;
+  evolvedRuleCount: number;
+  messages: MultiAgentMessage[];
+  lastRunAt: string;
+}
+
+export interface RefinementIteration {
+  versionNo: number;
+  timestamp: string;
+  userInstruction: string;
+  parsedIntentSummary: string;
+  scoreBefore: number;
+  scoreAfter: number;
+  verdict: RiskLevel;
+  changedSummary: string[];
+  triggeredNodeId: NodeId;
+}
+
 export interface WorkflowSession {
   sessionId: string;
   title: string;
@@ -721,6 +775,8 @@ export interface WorkflowSession {
   transitions: StateTransitionEdge[];
   novelSituation: NovelSituationDraft | null;
   appliedLearnedPolicies: AppliedLearnedPolicy[];
+  multiAgentEvolution?: MultiAgentEvolutionState | null;
+  refinementHistory?: RefinementIteration[];
   messages: ChatMessage[];
 }
 

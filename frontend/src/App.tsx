@@ -445,6 +445,43 @@ export function App() {
     handlePatchNode(nodeId, { cadPlugin: plugin });
   };
 
+  const handleRefineSession = async (instruction: string, autoOptimize = true) => {
+    if (!session) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.refineSession(session.sessionId, {
+        instruction,
+        autoOptimize,
+        saveEvolutionToKb: true,
+      });
+      setSession(res.session);
+      await Promise.all([refreshSessionsList(), refreshLearnedCases()]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "终审改进自循环执行失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRunMultiAgentEvolution = async () => {
+    if (!session) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.runMultiAgentEvolution(session.sessionId, {
+        autoOptimize: true,
+        saveEvolutionToKb: true,
+      });
+      setSession(res.session);
+      await Promise.all([refreshSessionsList(), refreshLearnedCases()]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "多 Agent 进化执行失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Minimal Clean Top Header */}
@@ -641,8 +678,11 @@ export function App() {
                 onAdvanceNextNode={handleAdvanceNextNode}
                 onRunRemaining={handleRunRemaining}
                 onOpenTechDrawer={() => openDrawer("tech")}
+                onOpenAgentsDrawer={() => openDrawer("agents")}
                 busy={busy}
                 onPatchNode={handlePatchNode}
+                onRefineSession={handleRefineSession}
+                onRunMultiAgentEvolution={handleRunMultiAgentEvolution}
                 onOverrideRule={handleOverrideRule}
                 onDistillCurrentDiff={() => {
                   setAutoDistillKb(true);
@@ -670,6 +710,7 @@ export function App() {
           onSelectNode={setSelectedNodeId}
           onRollbackSnapshot={handleRollbackSnapshot}
           onSwitchCadPlugin={handleSwitchPluginFromDrawer}
+          onRunMultiAgentEvolution={handleRunMultiAgentEvolution}
         />
       )}
 

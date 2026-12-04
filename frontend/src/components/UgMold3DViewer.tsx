@@ -91,6 +91,20 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
     const partL = n1?.cavityScaling.cavityLengthMm ?? session.partSpec.dimensionsMm?.length ?? 1460;
     const partW = n1?.cavityScaling.cavityWidthMm ?? session.partSpec.dimensionsMm?.width ?? 260;
     const partH = n1?.cavityScaling.cavityHeightMm ?? session.partSpec.dimensionsMm?.height ?? 85;
+    const partName = n1?.partName ?? session.partSpec.partName ?? "汽车工业结构件";
+    const explicitCat = session.partSpec.productCategory;
+    const productCategory: "precision_optical_bracket" | "industrial_structural_bracket" | "automotive_cowl_grille" =
+      explicitCat === "precision_optical_bracket" || /激光雷达|雷达|光学|定位支架/.test(partName)
+        ? "precision_optical_bracket"
+        : explicitCat === "industrial_structural_bracket" || /电池|线束|安装支架|通用结构/.test(partName)
+          ? "industrial_structural_bracket"
+          : "automotive_cowl_grille";
+    const precisionTierLabel =
+      n1?.precisionControl?.precisionTier === "ULTRA_PRECISION"
+        ? "TG4 精密 ±0.04mm"
+        : n1?.precisionControl?.precisionTier === "GENERAL_STRUCTURAL"
+          ? "TG8 结构 ±0.45mm"
+          : "TG6 A级曲面 ±0.20mm";
     const stockMargin = n1?.formingParting.coreCavityBlockMm.stockMarginMm ?? 50;
     const blockL = n1?.formingParting.coreCavityBlockMm.length ?? partL + stockMargin * 2;
     const blockW = n1?.formingParting.coreCavityBlockMm.width ?? partW + stockMargin * 2;
@@ -125,6 +139,9 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
       partL,
       partW,
       partH,
+      partName,
+      productCategory,
+      precisionTierLabel,
       stockMargin,
       blockL,
       blockW,
@@ -150,7 +167,7 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
       effectiveIdx,
       partOnly,
     };
-  }, [n1, n2, n3, n4, n5, n6, session.partSpec.dimensionsMm, effectiveIdx, partOnly]);
+  }, [n1, n2, n3, n4, n5, n6, session.partSpec.dimensionsMm, session.partSpec.productCategory, session.partSpec.partName, effectiveIdx, partOnly]);
 
   // Keep explode target ref synced
   useEffect(() => {
@@ -286,23 +303,33 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
     const mW = params.baseW * SCALE;
 
     // ------------------------------------------------------------------
-    // MODULE 01: Sculpted Curved Automotive Front Cowl Grille (汽车前窗盖完整部件)
+    // MODULE 01: 3-Tier Industrial Structural Part Geometry
+    // (A: 激光雷达光学定位支架 / B: 汽车前窗盖 / C: 电池包线束结构支架)
     // ------------------------------------------------------------------
     const mod1 = new THREE.Group();
+    const isOptical = params.productCategory === "precision_optical_bracket";
+    const isStructural = params.productCategory === "industrial_structural_bracket";
+
+    // Normalize small parts slightly for comfortable WebGL viewport framing while preserving true proportions
+    const partScaleBoost = isOptical ? 2.8 : isStructural ? 1.7 : 1.0;
+    const gL = pL * partScaleBoost;
+    const gW = pW * partScaleBoost;
+    const gH = pH * partScaleBoost;
+
     const partMat = new THREE.MeshStandardMaterial({
-      color: 0x2563eb,
-      metalness: 0.32,
-      roughness: 0.32,
+      color: isOptical ? 0x4f46e5 : isStructural ? 0x0f766e : 0x2563eb,
+      metalness: isOptical ? 0.52 : 0.32,
+      roughness: isOptical ? 0.22 : 0.32,
     });
     const partDarkMat = new THREE.MeshStandardMaterial({
-      color: 0x1e3a8a,
-      metalness: 0.25,
-      roughness: 0.45,
+      color: isOptical ? 0x312e81 : isStructural ? 0x134e4a : 0x1e3a8a,
+      metalness: 0.3,
+      roughness: 0.42,
     });
     const partAccentMat = new THREE.MeshStandardMaterial({
-      color: 0x60a5fa,
-      metalness: 0.35,
-      roughness: 0.35,
+      color: isOptical ? 0x38bdf8 : isStructural ? 0x2dd4bf : 0x60a5fa,
+      metalness: 0.45,
+      roughness: 0.28,
     });
     const holeMat = new THREE.MeshStandardMaterial({
       color: 0x090f1d,
@@ -310,95 +337,188 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
       roughness: 0.9,
     });
 
-    // Swept curved cowl grille body assembled from 14 smooth windshield-arc segments
-    const segCount = 14;
-    const arcDepth = pW * 0.28;
-    const segW = (pL / segCount) * 1.04;
-    for (let i = 0; i < segCount; i++) {
-      const s = -1 + ((i + 0.5) * 2) / segCount;
-      const sx = s * (pL * 0.5);
-      const sweepZ = -arcDepth * s * s; // rearward sweep at left/right A-pillar wings
-      const crownY = pH * 0.14 * (1 - s * s);
-      const locW = pW * (1 - 0.15 * s * s);
-      const yaw = Math.atan2(-2 * arcDepth * s, pL * 0.5);
-
-      const segGroup = new THREE.Group();
-      segGroup.position.set(sx, crownY, sweepZ);
-      segGroup.rotation.y = -yaw;
-
-      // Front hood-seal deck
-      addBoxWithEdges(segGroup, segW, pH * 0.22, locW * 0.72, 0, 0, locW * 0.14, partMat, 0x93c5fd, 0.35);
-      // Raised rear windshield-glass sealing lip flange
-      addBoxWithEdges(
-        segGroup,
-        segW,
-        pH * 0.46,
-        locW * 0.3,
-        0,
-        pH * 0.22,
-        -locW * 0.34,
-        partDarkMat,
-        0xbfdbfe,
-        0.4
-      );
-      // Front rubber-seal lip
-      addBoxWithEdges(segGroup, segW, pH * 0.12, locW * 0.12, 0, -pH * 0.06, locW * 0.48, partAccentMat, 0xe0f2fe, 0.35);
-      mod1.add(segGroup);
-    }
-
-    // Left & Right Fender End-Caps (翼子板翻边封头)
-    for (const side of [-1, 1]) {
-      addBoxWithEdges(
-        mod1,
-        pL * 0.04,
-        pH * 0.48,
-        pW * 0.72,
-        side * pL * 0.49,
-        pH * 0.08,
-        -arcDepth * 0.96,
-        partDarkMat,
-        0x93c5fd,
-        0.55
-      );
-    }
-
-    // 2 Rows x 9 Columns Slanted Air-Intake Louver Grilles (双排18孔进风格栅)
-    const louverSpan = pL * 0.44;
-    for (const rowOff of [-pW * 0.1, pW * 0.13]) {
-      for (let i = 0; i < 9; i++) {
-        const t = -0.5 + i / 8;
-        const lx = t * louverSpan;
-        const sl = lx / (pL * 0.5);
-        const lz = -arcDepth * sl * sl + rowOff;
-        const ly = pH * 0.14 * (1 - sl * sl) + pH * 0.12;
-        addBoxWithEdges(mod1, pL * 0.028, pH * 0.09, pW * 0.16, lx, ly, lz, holeMat, 0x60a5fa, 0.65);
+    if (isOptical) {
+      // Tier A · 精密光学级 (±0.04mm / TG4): 激光雷达光学定位支架
+      // Stepped optical housing + raised lens turret + 2 recessed precision optical sensor bores + 4 corner dowel datum bosses
+      addBoxWithEdges(mod1, gL, gH * 0.42, gW, 0, -gH * 0.08, 0, partMat, 0xa5b4fc, 0.5);
+      addBoxWithEdges(mod1, gL * 0.72, gH * 0.48, gW * 0.68, 0, gH * 0.26, 0, partDarkMat, 0x38bdf8, 0.55);
+      // Side precision stiffening flanges
+      for (const side of [-1, 1]) {
+        addBoxWithEdges(
+          mod1,
+          gL * 0.14,
+          gH * 0.52,
+          gW * 0.84,
+          side * gL * 0.43,
+          gH * 0.04,
+          0,
+          partDarkMat,
+          0x818cf8,
+          0.45
+        );
       }
-    }
+      // Dual recessed precision optical sensor bores with machined bright aluminum rings
+      const boreR = Math.min(gW * 0.21, gL * 0.12);
+      for (const sx of [-0.21, 0.21]) {
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(boreR * 1.18, boreR * 1.24, gH * 0.22, 28),
+          partAccentMat
+        );
+        ring.position.set(sx * gL, gH * 0.52, 0);
+        mod1.add(ring);
+        const bore = new THREE.Mesh(
+          new THREE.CylinderGeometry(boreR * 0.86, boreR * 0.86, gH * 0.26, 24),
+          holeMat
+        );
+        bore.position.set(sx * gL, gH * 0.53, 0);
+        mod1.add(bore);
+      }
+      // 4 corner precision datum dowel pin bosses (基准定位销孔台)
+      const dowelR = Math.max(0.05, gW * 0.075);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const boss = new THREE.Mesh(
+            new THREE.CylinderGeometry(dowelR, dowelR * 1.1, gH * 0.54, 18),
+            partAccentMat
+          );
+          boss.position.set(sx * gL * 0.42, gH * 0.08, sz * gW * 0.38);
+          mod1.add(boss);
+          const pinHole = new THREE.Mesh(
+            new THREE.CylinderGeometry(dowelR * 0.46, dowelR * 0.46, gH * 0.58, 14),
+            holeMat
+          );
+          pinHole.position.set(sx * gL * 0.42, gH * 0.09, sz * gW * 0.38);
+          mod1.add(pinHole);
+        }
+      }
+    } else if (isStructural) {
+      // Tier C · 通用工业结构级 (±0.45mm / TG8): 动力电池包线束结构支架
+      // U-channel carrier + 5 transverse & 1 longitudinal waffle ribs + left/right mounting ear flanges
+      addBoxWithEdges(mod1, gL * 0.84, gH * 0.22, gW, 0, -gH * 0.24, 0, partMat, 0x5eead4, 0.45);
+      // Front & rear U-channel vertical walls
+      for (const sz of [-1, 1]) {
+        addBoxWithEdges(
+          mod1,
+          gL * 0.84,
+          gH * 0.72,
+          gW * 0.14,
+          0,
+          gH * 0.08,
+          sz * gW * 0.43,
+          partDarkMat,
+          0x99f6e4,
+          0.5
+        );
+      }
+      // 5 transverse waffle ribs + 1 longitudinal spine rib inside U-channel
+      addBoxWithEdges(mod1, gL * 0.8, gH * 0.44, gW * 0.08, 0, -gH * 0.04, 0, partAccentMat, 0xccfbf1, 0.45);
+      for (let i = 0; i < 5; i++) {
+        const rx = (-0.32 + i * 0.16) * gL;
+        addBoxWithEdges(mod1, gL * 0.035, gH * 0.5, gW * 0.74, rx, -gH * 0.02, 0, partAccentMat, 0x99f6e4, 0.45);
+      }
+      // Left & right mounting ear flanges with M8 bolt holes
+      const earBoltR = Math.max(0.055, gW * 0.095);
+      for (const side of [-1, 1]) {
+        const earX = side * gL * 0.5;
+        addBoxWithEdges(mod1, gL * 0.16, gH * 0.26, gW * 0.58, earX, -gH * 0.22, 0, partMat, 0x5eead4, 0.5);
+        const hole = new THREE.Mesh(
+          new THREE.CylinderGeometry(earBoltR, earBoltR, gH * 0.32, 18),
+          holeMat
+        );
+        hole.position.set(earX + side * gL * 0.02, -gH * 0.22, 0);
+        mod1.add(hole);
+      }
+    } else {
+      // Tier B · A 级曲面外饰级 (±0.20mm / TG6): Sculpted Curved Automotive Front Cowl Grille (汽车前窗盖完整部件)
+      const segCount = 14;
+      const arcDepth = pW * 0.28;
+      const segW = (pL / segCount) * 1.04;
+      for (let i = 0; i < segCount; i++) {
+        const s = -1 + ((i + 0.5) * 2) / segCount;
+        const sx = s * (pL * 0.5);
+        const sweepZ = -arcDepth * s * s; // rearward sweep at left/right A-pillar wings
+        const crownY = pH * 0.14 * (1 - s * s);
+        const locW = pW * (1 - 0.15 * s * s);
+        const yaw = Math.atan2(-2 * arcDepth * s, pL * 0.5);
 
-    // Left & Right Sunken Wiper Spindle Bosses + Thru-Holes (双雨刮主轴台与孔)
-    const wiperOuter = Math.max(20 * SCALE, pW * 0.095);
-    const wiperInner = wiperOuter * 0.48;
-    for (const side of [-1, 1]) {
-      const sw = side * 0.56;
-      const wx = sw * (pL * 0.5);
-      const wz = -arcDepth * sw * sw + pW * 0.08;
-      const wy = pH * 0.14 * (1 - sw * sw) + pH * 0.16;
-      const boss = new THREE.Mesh(new THREE.CylinderGeometry(wiperOuter, wiperOuter * 1.08, pH * 0.48, 22), partAccentMat);
-      boss.position.set(wx, wy, wz);
-      mod1.add(boss);
-      const hole = new THREE.Mesh(new THREE.CylinderGeometry(wiperInner, wiperInner, pH * 0.52, 16), holeMat);
-      hole.position.set(wx, wy + 0.01, wz);
-      mod1.add(hole);
-    }
+        const segGroup = new THREE.Group();
+        segGroup.position.set(sx, crownY, sweepZ);
+        segGroup.rotation.y = -yaw;
 
-    // Underside Structural Spine Rib & Exact N Doghouse Clip Bosses (背面加强筋 + 狗窝卡扣柱)
-    const clipCnt = Math.max(4, Math.min(16, params.lifterQty || 8));
-    for (let i = 0; i < clipCnt; i++) {
-      const t = clipCnt === 1 ? 0.5 : i / (clipCnt - 1);
-      const cx = -pL * 0.4 + pL * 0.8 * t;
-      const sc = cx / (pL * 0.5);
-      const cz = -arcDepth * sc * sc + (i % 2 === 0 ? pW * 0.26 : -pW * 0.24);
-      addBoxWithEdges(mod1, 18 * SCALE, 24 * SCALE, 16 * SCALE, cx, -pH * 0.16, cz, partAccentMat, 0x93c5fd, 0.45);
+        // Front hood-seal deck
+        addBoxWithEdges(segGroup, segW, pH * 0.22, locW * 0.72, 0, 0, locW * 0.14, partMat, 0x93c5fd, 0.35);
+        // Raised rear windshield-glass sealing lip flange
+        addBoxWithEdges(
+          segGroup,
+          segW,
+          pH * 0.46,
+          locW * 0.3,
+          0,
+          pH * 0.22,
+          -locW * 0.34,
+          partDarkMat,
+          0xbfdbfe,
+          0.4
+        );
+        // Front rubber-seal lip
+        addBoxWithEdges(segGroup, segW, pH * 0.12, locW * 0.12, 0, -pH * 0.06, locW * 0.48, partAccentMat, 0xe0f2fe, 0.35);
+        mod1.add(segGroup);
+      }
+
+      // Left & Right Fender End-Caps (翼子板翻边封头)
+      for (const side of [-1, 1]) {
+        addBoxWithEdges(
+          mod1,
+          pL * 0.04,
+          pH * 0.48,
+          pW * 0.72,
+          side * pL * 0.49,
+          pH * 0.08,
+          -arcDepth * 0.96,
+          partDarkMat,
+          0x93c5fd,
+          0.55
+        );
+      }
+
+      // 2 Rows x 9 Columns Slanted Air-Intake Louver Grilles (双排18孔进风格栅)
+      const louverSpan = pL * 0.44;
+      for (const rowOff of [-pW * 0.1, pW * 0.13]) {
+        for (let i = 0; i < 9; i++) {
+          const t = -0.5 + i / 8;
+          const lx = t * louverSpan;
+          const sl = lx / (pL * 0.5);
+          const lz = -arcDepth * sl * sl + rowOff;
+          const ly = pH * 0.14 * (1 - sl * sl) + pH * 0.12;
+          addBoxWithEdges(mod1, pL * 0.028, pH * 0.09, pW * 0.16, lx, ly, lz, holeMat, 0x60a5fa, 0.65);
+        }
+      }
+
+      // Left & Right Sunken Wiper Spindle Bosses + Thru-Holes (双雨刮主轴台与孔)
+      const wiperOuter = Math.max(20 * SCALE, pW * 0.095);
+      const wiperInner = wiperOuter * 0.48;
+      for (const side of [-1, 1]) {
+        const sw = side * 0.56;
+        const wx = sw * (pL * 0.5);
+        const wz = -arcDepth * sw * sw + pW * 0.08;
+        const wy = pH * 0.14 * (1 - sw * sw) + pH * 0.16;
+        const boss = new THREE.Mesh(new THREE.CylinderGeometry(wiperOuter, wiperOuter * 1.08, pH * 0.48, 22), partAccentMat);
+        boss.position.set(wx, wy, wz);
+        mod1.add(boss);
+        const hole = new THREE.Mesh(new THREE.CylinderGeometry(wiperInner, wiperInner, pH * 0.52, 16), holeMat);
+        hole.position.set(wx, wy + 0.01, wz);
+        mod1.add(hole);
+      }
+
+      // Underside Structural Spine Rib & Exact N Doghouse Clip Bosses (背面加强筋 + 狗窝卡扣柱)
+      const clipCnt = Math.max(4, Math.min(16, params.lifterQty || 8));
+      for (let i = 0; i < clipCnt; i++) {
+        const t = clipCnt === 1 ? 0.5 : i / (clipCnt - 1);
+        const cx = -pL * 0.4 + pL * 0.8 * t;
+        const sc = cx / (pL * 0.5);
+        const cz = -arcDepth * sc * sc + (i % 2 === 0 ? pW * 0.26 : -pW * 0.24);
+        addBoxWithEdges(mod1, 18 * SCALE, 24 * SCALE, 16 * SCALE, cx, -pH * 0.16, cz, partAccentMat, 0x93c5fd, 0.45);
+      }
     }
 
     registerModule(mod1, new THREE.Vector3(0, 0, 0));
@@ -932,7 +1052,10 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
       {/* Top-Left Live Parameter Badge Overlay */}
       <div className="pointer-events-none absolute top-2.5 left-3 flex flex-wrap items-center gap-1.5 text-[10px]">
         <span className="px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/80 text-blue-300 font-semibold">
-          3D 数字孪生 · 鼠标拖拽旋转 / 滚轮缩放
+          3D 数字孪生 · 拖拽旋转/缩放
+        </span>
+        <span className="px-2 py-0.5 rounded bg-indigo-950/90 border border-indigo-500/60 text-indigo-200 font-semibold">
+          {params.precisionTierLabel}
         </span>
         <span className="px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/80 text-slate-300 font-num">
           料块 {Math.round(params.blockL)}×{Math.round(params.blockW)} (+{params.stockMargin}mm)
@@ -941,7 +1064,7 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
           {params.sliderIsHyd ? "液压油缸滑块" : `斜导柱 ${params.sliderAngleDeg}°`} · 斜顶×{params.lifterQty}
         </span>
         <span className="px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/80 text-cyan-300 font-num">
-          水路 Ø{params.coolDiaMm} · {params.gateCount}嘴热流道
+          水路 Ø{params.coolDiaMm} · {params.gateCount}嘴{params.isHotRunner ? "热流道" : "冷流道"}
         </span>
       </div>
 
@@ -955,10 +1078,10 @@ export function UgMold3DViewer({ session, selectedNodeId }: Props) {
               ? "bg-emerald-600 border-emerald-400 text-white"
               : "bg-slate-900/85 border-slate-700 text-slate-200 hover:bg-slate-800"
           }`}
-          title="一键隐藏外围模具，单独欣赏弧面汽车前窗盖完整部件"
+          title={`一键隐藏外围模具，单独查看「${params.partName}」3D 部件`}
         >
           <Box className="w-3 h-3" aria-hidden="true" />
-          {partOnly ? "显示整套模具" : "只看前窗盖部件"}
+          {partOnly ? "显示整套模具" : "只看制品部件"}
         </button>
 
         {!partOnly && (

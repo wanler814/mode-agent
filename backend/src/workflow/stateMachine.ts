@@ -247,6 +247,8 @@ export function createInitialSession(options: {
     transitions: [],
     novelSituation: null,
     appliedLearnedPolicies: [],
+    multiAgentEvolution: null,
+    refinementHistory: [],
     messages: [],
   };
   session.reviewMilestones = computeReviewMilestones(session);
