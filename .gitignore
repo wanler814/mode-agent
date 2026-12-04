@@ -6,3 +6,4 @@ backend/data/sessions/*.json
 exports/
 .DS_Store
 Thumbs.db
+local-notes/

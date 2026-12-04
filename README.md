@@ -59,11 +59,9 @@ mold-agent-studio/
 │   ├── pack-freecad-addon.mjs            # 零依赖打包 MoldAgentBridge-FreeCAD-Addon.zip
 │   ├── install-freecad-addon.ps1         # Windows 一键安装插件
 │   └── install-freecad-addon.sh          # macOS / Linux 一键安装插件
-└── docs/                                 # 挑战赛全套交付文档
-    ├── ARCHITECTURE_AND_TROUBLESHOOTING.md   # 架构选型与排错复盘文档（Markdown）
-    ├── ARCHITECTURE_AND_TROUBLESHOOTING.html # 同上精排可一键打印为 1~2 页 PDF 版本
-    ├── DEMO_VIDEO_SCRIPT.md                  # 3~5 分钟实机录屏分镜脚本
-    └── DEFENSE_AND_EDGE_CASES_GUIDE.md       # 现场答辩高频追问与 30% 边缘用例压测手册
+└── docs/                                 # 系统架构与工程说明文档
+    ├── ARCHITECTURE_AND_TROUBLESHOOTING.md   # 系统架构选型与工程排错文档（Markdown）
+    └── ARCHITECTURE_AND_TROUBLESHOOTING.html # 同上精排可打印 PDF 版本
 ```
 
 ---
@@ -109,10 +107,3 @@ docker compose up -d --build
    - Windows：解压后右键运行 `install-freecad-addon.ps1`；
    - macOS / Linux：终端执行 `bash install-freecad-addon.sh`；
 3. **跨机双向联动**：重启 FreeCAD 1.0/1.1 → 点击顶部工具栏 **`⚙️ 连接服务端`** 输入团队后端地址（如 `http://192.168.1.50:3001`）拉取工单 → 在 **`📊 参数总控表`** 修改长/宽/高/壁厚/顶距/水路等任意参数 → 点 **`🔄 回传 AI 审查并更新 3D`** 即可完成双向红黄绿实时审查！
-
----
-
-## 五、挑战赛交付文档索引
-- **架构选型与排错复盘（1~2 页）**：[docs/ARCHITECTURE_AND_TROUBLESHOOTING.md](./docs/ARCHITECTURE_AND_TROUBLESHOOTING.md) | 精排打印 PDF 版：[docs/ARCHITECTURE_AND_TROUBLESHOOTING.html](./docs/ARCHITECTURE_AND_TROUBLESHOOTING.html)
-- **3~5 分钟实机录屏分镜脚本**：[docs/DEMO_VIDEO_SCRIPT.md](./docs/DEMO_VIDEO_SCRIPT.md)
-- **现场答辩与 30% 边缘用例压测手册**：[docs/DEFENSE_AND_EDGE_CASES_GUIDE.md](./docs/DEFENSE_AND_EDGE_CASES_GUIDE.md)
