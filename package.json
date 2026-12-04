@@ -1,0 +1,22 @@
+{
+  "name": "mold-agent-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "注塑模具全流程开发智能体（MoldAgent Studio）—— 端到端状态机工作流、确定性规则引擎与 UG 维特/燕秀外挂协同工作台",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n BACKEND,FRONTEND -c blue,green \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "test": "npm run test --workspace=backend",
+    "build": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=frontend",
+    "pack:addon": "node scripts/pack-freecad-addon.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

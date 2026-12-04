@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>MoldAgentBridge</name>
+  <description>MoldAgent Studio 工业注塑模具 AI 协同插件：支持本地/局域网/云端 HTTP 双向实时联动、参数化 8 模块汽车模具 B-Rep 布尔拆模、Excel 式零件参数总控表（Spreadsheet）、3D 悬浮尺寸标注与 AI 红黄绿规则审查高亮。</description>
+  <version>6.0.0</version>
+  <date>2026-12-04</date>
+  <maintainer email="moldagent@example.com">MoldAgent Studio Team</maintainer>
+  <license file="LICENSE">MIT</license>
+  <url type="repository" branch="main">https://github.com/wanler814/mode-agent</url>
+  <content>
+    <workbench>
+      <classname>MoldAgentBridge</classname>
+      <subdirectory>./</subdirectory>
+      <freecadmin>1.0.0</freecadmin>
+      <tag>mold</tag>
+      <tag>injection-molding</tag>
+      <tag>cad-automation</tag>
+      <tag>ai-agent</tag>
+    </workbench>
+  </content>
+</package>

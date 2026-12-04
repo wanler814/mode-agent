@@ -1,0 +1,23 @@
+# -*- coding: utf-8 -*-
+# 一键在当前已打开的 FreeCAD 1.1 窗口中立即激活 MoldAgent 模具协同工具栏并同步最新模型
+import os
+import sys
+import FreeCAD as App
+
+_mod_dir = os.path.join(App.getUserAppDataDir(), "Mod", "MoldAgentBridge")
+if os.path.isdir(_mod_dir) and _mod_dir not in sys.path:
+    sys.path.insert(0, _mod_dir)
+
+import importlib
+import mold_bridge_core
+
+importlib.reload(mold_bridge_core)
+mold_bridge_core.start_bridge()
+# Immediately trigger one live poll or remote connect if live_build.py exists
+mold_bridge_core._poll_live_sync()
+if App.activeDocument() is None or App.activeDocument().getObject("MoldParamsSheet") is None:
+    live_py = r"C:\Users\Public\MoldAgent_FreeCAD\live_build.py"
+    if os.path.exists(live_py):
+        mod = mold_bridge_core._load_builder_module(live_py)
+        mod.build_mold_assembly(mod.DEFAULT_CFG)
+        mold_bridge_core._fit_iso_view()

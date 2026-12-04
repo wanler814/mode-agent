@@ -1,0 +1,13 @@
+services:
+  moldagent-studio:
+    build: .
+    container_name: moldagent-studio
+    ports:
+      - "${PORT:-3001}:3001"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./knowledge_base:/app/knowledge_base
+      - ./backend/data:/app/backend/data
+    restart: unless-stopped

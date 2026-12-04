@@ -1,0 +1,62 @@
+{
+  "version": "1.0.0",
+  "description": "企业一线模具动态经验库与人机协同沉淀样本（支持 RAG 检索、新材料标定反哺与 SFT 微调语料导出）",
+  "cases": [
+    {
+      "id": "case-cowl-tpe-overmold",
+      "title": "汽车前窗盖与前挡玻璃贴合处 TPE 软胶二次包胶密封唇经验",
+      "keywords": [
+        "前窗盖",
+        "前风窗",
+        "TPE",
+        "TPV",
+        "包胶",
+        "双色",
+        "密封唇",
+        "软胶"
+      ],
+      "nodeId": "node2",
+      "scenarioType": "SPECIAL_PROCESS",
+      "engineeringJudgment": "前窗盖 PP+EPDM-TD20 硬胶骨架与 TPE 软胶密封唇二次包胶时，硬胶边缘须预留 0.8–1.2mm 机械互锁凹槽防脱胶；软胶进胶口避开转角薄壁，模温分区控温（硬胶侧 45℃ / 软胶侧 25℃），并优先采用转盘双色模或机械手二次嵌件定位。",
+      "approver": "企业试模总工（种子经验）",
+      "createdAt": "2026-11-28T09:00:00.000Z"
+    },
+    {
+      "id": "case-cowl-warpage-t0",
+      "title": "1460mm 汽车前窗盖 T0 试模两端翘曲超差 (+0.65mm) 收敛实录",
+      "keywords": [
+        "前窗盖",
+        "翘曲",
+        "变形",
+        "面差",
+        "PP+EPDM-TD20",
+        "顺序阀",
+        "水井"
+      ],
+      "nodeId": "node4",
+      "scenarioType": "TRIAL_EXPERIENCE",
+      "engineeringJudgment": "超长前窗盖两端翼子板区易因末端保压不足与冷却不对称产生 +0.5~0.8mm 翘曲：在两端深区补强 Ø18.5 水井+隔水片，并将 SVG 顺序阀末端 G1/G5 保压延时延长 1.2–1.5s，T1 面差可稳定收敛至 ±0.15mm 以内。",
+      "approver": "企业试模总工（种子经验）",
+      "createdAt": "2026-11-28T09:10:00.000Z"
+    },
+    {
+      "id": "case-cowl-lifter-galling",
+      "title": "前窗盖 16 组高密度狗窝斜顶量产 15 万模次防烧死改进经验",
+      "keywords": [
+        "狗窝",
+        "斜顶",
+        "集群",
+        "烧死",
+        "拉伤",
+        "前窗盖",
+        "导向块"
+      ],
+      "nodeId": "node2",
+      "scenarioType": "TRIAL_EXPERIENCE",
+      "engineeringJudgment": "大模高密度狗窝斜顶集群（≥12组）量产易发生局部咬死：斜顶杆须做 TD 或深层氮化（HRC50–52），锡青铜 QSn6-6-3 导向块加工螺旋油槽自润滑，合模时斜顶头低于型芯面严格控制在 0.12±0.02mm。",
+      "approver": "企业试模总工（种子经验）",
+      "createdAt": "2026-11-28T09:20:00.000Z"
+    }
+  ],
+  "customMaterials": {}
+}

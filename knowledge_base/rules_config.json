@@ -1,0 +1,434 @@
+{
+  "version": "2.0.0",
+  "description": "注塑模具全流程开发 6 大系统确定性工程规则配置表（融合 UG 维特/燕秀、CATIA 对标与企业细化流程图规范）",
+  "materials": {
+    "ABS": {
+      "name": "ABS",
+      "shrinkage_pct": [0.4, 0.7],
+      "recommended_wall_mm": [1.5, 2.5],
+      "min_wall_mm": 1.2,
+      "max_wall_mm": 3.5,
+      "base_draft_deg": 0.75,
+      "max_flow_ratio": 145,
+      "vent_depth_mm": [0.025, 0.04],
+      "vent_depth_si": [2.5, 4.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": false
+    },
+    "PP": {
+      "name": "PP",
+      "shrinkage_pct": [1.5, 2.5],
+      "recommended_wall_mm": [1.5, 2.5],
+      "min_wall_mm": 1.0,
+      "max_wall_mm": 3.5,
+      "base_draft_deg": 1.0,
+      "max_flow_ratio": 220,
+      "vent_depth_mm": [0.015, 0.025],
+      "vent_depth_si": [1.5, 2.5],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": false
+    },
+    "PC": {
+      "name": "PC",
+      "shrinkage_pct": [0.5, 0.7],
+      "recommended_wall_mm": [2.0, 3.0],
+      "min_wall_mm": 1.5,
+      "max_wall_mm": 4.0,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 100,
+      "vent_depth_mm": [0.03, 0.05],
+      "vent_depth_si": [3.0, 5.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": true
+    },
+    "PC+ABS": {
+      "name": "PC+ABS",
+      "shrinkage_pct": [0.5, 0.7],
+      "recommended_wall_mm": [1.8, 2.8],
+      "min_wall_mm": 1.2,
+      "max_wall_mm": 3.8,
+      "base_draft_deg": 1.0,
+      "max_flow_ratio": 130,
+      "vent_depth_mm": [0.025, 0.04],
+      "vent_depth_si": [2.5, 4.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": true
+    },
+    "PA66": {
+      "name": "PA66（纯料）",
+      "shrinkage_pct": [1.0, 2.0],
+      "recommended_wall_mm": [2.0, 3.0],
+      "min_wall_mm": 1.5,
+      "max_wall_mm": 3.8,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 180,
+      "vent_depth_mm": [0.015, 0.02],
+      "vent_depth_si": [1.5, 2.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": true
+    },
+    "PA66+30%GF": {
+      "name": "PA66+30%GF（玻纤增强）",
+      "shrinkage_pct": [0.3, 0.5],
+      "recommended_wall_mm": [2.0, 3.2],
+      "min_wall_mm": 1.5,
+      "max_wall_mm": 4.0,
+      "base_draft_deg": 1.5,
+      "max_flow_ratio": 135,
+      "vent_depth_mm": [0.015, 0.025],
+      "vent_depth_si": [1.5, 2.5],
+      "corrosive": false,
+      "abrasive_gf": true,
+      "expensive_resin": true
+    },
+    "POM": {
+      "name": "POM（聚甲醛）",
+      "shrinkage_pct": [1.8, 2.5],
+      "recommended_wall_mm": [1.5, 2.8],
+      "min_wall_mm": 1.0,
+      "max_wall_mm": 3.5,
+      "base_draft_deg": 1.0,
+      "max_flow_ratio": 165,
+      "vent_depth_mm": [0.015, 0.02],
+      "vent_depth_si": [1.5, 2.0],
+      "corrosive": true,
+      "abrasive_gf": false,
+      "expensive_resin": true
+    },
+    "PVC": {
+      "name": "硬质 PVC",
+      "shrinkage_pct": [0.2, 0.5],
+      "recommended_wall_mm": [2.0, 3.5],
+      "min_wall_mm": 1.5,
+      "max_wall_mm": 4.5,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 85,
+      "vent_depth_mm": [0.02, 0.03],
+      "vent_depth_si": [2.0, 3.0],
+      "corrosive": true,
+      "abrasive_gf": false,
+      "expensive_resin": false
+    },
+    "PP+EPDM-TD20": {
+      "name": "PP+EPDM-TD20（汽车前窗盖/外饰抗冲滑石粉改性料）",
+      "shrinkage_pct": [0.85, 1.05],
+      "shrinkage_flow_pct": 0.85,
+      "shrinkage_transverse_pct": 1.05,
+      "recommended_wall_mm": [2.4, 3.0],
+      "min_wall_mm": 2.0,
+      "max_wall_mm": 3.8,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 175,
+      "vent_depth_mm": [0.02, 0.03],
+      "vent_depth_si": [2.0, 3.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": false
+    },
+    "PP-TD20": {
+      "name": "PP-TD20（20%滑石粉增强聚丙烯·汽车盖板常用）",
+      "shrinkage_pct": [0.9, 1.15],
+      "shrinkage_flow_pct": 0.9,
+      "shrinkage_transverse_pct": 1.15,
+      "recommended_wall_mm": [2.2, 3.0],
+      "min_wall_mm": 1.8,
+      "max_wall_mm": 3.8,
+      "base_draft_deg": 1.25,
+      "max_flow_ratio": 185,
+      "vent_depth_mm": [0.02, 0.03],
+      "vent_depth_si": [2.0, 3.0],
+      "corrosive": false,
+      "abrasive_gf": false,
+      "expensive_resin": false
+    }
+  },
+  "precision_tolerance_standards": {
+    "mold_tolerance_fraction": 0.333,
+    "default_oem_gap_flush_mm": 0.25,
+    "cowl_grille_gap_flush_range_mm": [0.15, 0.3],
+    "class_a_continuity": "G2 曲率连续（反光条纹连续无折痕）",
+    "din_16742_grade": "DIN 16742 TG5 / MT3（汽车外饰精密级）",
+    "rps_datum_scheme": "RPS 3-2-1 定位基准（雨刮主轴孔主定位 + 前挡风玻璃密封唇边贴合基准面）"
+  },
+  "node1_dfm": {
+    "wall_uniformity_ratio_ideal": 1.25,
+    "wall_uniformity_ratio_block": 1.5,
+    "texture_depth_step_mm": 0.025,
+    "texture_extra_draft_deg_per_step": 1.0,
+    "rib_thickness_ratio_range": [0.4, 0.6],
+    "rib_thickness_ratio_block": 0.7,
+    "rib_height_max_multiple": 3.0,
+    "inner_fillet_min_multiple": 0.5,
+    "deep_undercut_block_mm": 15.0,
+    "parting_stock_margin_mm": 50.0,
+    "slope_texture_gloss_min_deg": 7.0,
+    "slope_bumper_narrow_min_deg": 3.0,
+    "slope_non_appearance_min_deg": 1.0
+  },
+  "node2_gating": {
+    "hot_runner_min_volume": 300000,
+    "cold_runner_max_volume": 100000,
+    "large_part_length_mm": 250,
+    "svg_min_part_length_mm": 600,
+    "flow_ratio_safety_factor": 0.85,
+    "hot_runner_max_zone_amp": 15,
+    "hot_runner_voltage_v": 240,
+    "forbidden_gate_zones": [
+      "外观 A 面 / 装饰面",
+      "高载荷受力区或活铰链折弯处",
+      "正对细长型芯、薄壁立柱或金属嵌件",
+      "壁厚突变薄壁区",
+      "排气死角末端"
+    ]
+  },
+  "node3_parting_corepull": {
+    "spi_classes": [
+      { "class": "SPI 101", "min_shots": 1000000, "desc": "超高寿命全硬化精密模" },
+      { "class": "SPI 102", "min_shots": 500000, "desc": "高寿命高精度淬硬模" },
+      { "class": "SPI 103", "min_shots": 100000, "desc": "中批量常规预硬模" },
+      { "class": "SPI 104", "min_shots": 501, "desc": "小批量短周期模" },
+      { "class": "SPI 105", "min_shots": 0, "desc": "原型试制模" }
+    ],
+    "slider": {
+      "safety_margin_mm": 3.0,
+      "angle_pin_default_deg": 18.0,
+      "angle_pin_max_deg": 25.0,
+      "wedge_lock_extra_deg": 2.0,
+      "hydraulic_cylinder_threshold_stroke_mm": 45.0,
+      "min_guide_retention_ratio": 0.67,
+      "enterprise_ref_len100_topA_mm": 40.0
+    },
+    "lifter": {
+      "safety_margin_mm": 3.0,
+      "min_head_size_mm": 40.0,
+      "recommended_angle_range_deg": [5.0, 12.0],
+      "max_angle_deg": 12.0,
+      "max_undercut_depth_mm": 8.0,
+      "core_clearance_mm": [0.1, 0.15]
+    }
+  },
+  "node4_cooling_ejection_venting": {
+    "cooling": {
+      "enterprise_diameter_tiers_mm": [8.5, 11.5, 15, 18.5],
+      "max_standard_diameter_mm": 15.0,
+      "baffle_well_diameter_mm": 18.5,
+      "enterprise_15mm_wall_dist_mm": 25.0,
+      "enterprise_15mm_pitch_mm": 60.0,
+      "boundary_overhang_mm": 10.0,
+      "wall_dist_d_range": [1.5, 2.0],
+      "pitch_d_range": [3.0, 5.0],
+      "min_safe_clearance_mm": 8.0,
+      "ideal_safe_clearance_mm": 10.0,
+      "min_reynolds_turbulent": 4000,
+      "target_reynolds": 10000,
+      "even_channel_count_required": true,
+      "straight_drilling_only": false,
+      "deep_cavity_well_threshold_mm": 40.0
+    },
+    "ejection": {
+      "extra_stroke_mm": 8.0,
+      "max_shared_stroke_mm": 160.0,
+      "min_pin_diameter_mm": 12.0,
+      "lifter_collar_extra_mm": 5.0,
+      "pin_clearance_mm": [0.01, 0.03],
+      "stripper_plate_taper_deg": [3.0, 5.0]
+    },
+    "venting": {
+      "enterprise_primary_si_default": [2.0, 3.0],
+      "primary_land_length_mm": [1.5, 2.0],
+      "secondary_depth_mm": [0.5, 1.0],
+      "secondary_pitch_mm": [30, 50],
+      "parting_relief_small_mm": 30,
+      "parting_relief_large_bumper_mm": 55,
+      "parting_relief_cut_depth_mm": 1.0,
+      "slot_width_mm": [3.0, 5.0]
+    }
+  },
+  "node5_steel_bom": {
+    "steels": {
+      "P20": {
+        "state": "预硬态",
+        "hrc": "28–32",
+        "max_shots": 300000,
+        "gf_resistant": false,
+        "corrosion_resistant": false,
+        "mirror_polish": false,
+        "cost_index": 1.0
+      },
+      "718H": {
+        "state": "预硬态",
+        "hrc": "32–38",
+        "max_shots": 500000,
+        "gf_resistant": false,
+        "corrosion_resistant": false,
+        "mirror_polish": false,
+        "cost_index": 1.35
+      },
+      "H13": {
+        "state": "淬火+回火",
+        "hrc": "48–52",
+        "max_shots": 1000000,
+        "gf_resistant": true,
+        "corrosion_resistant": false,
+        "mirror_polish": false,
+        "cost_index": 1.85
+      },
+      "S136": {
+        "state": "淬火+回火（马氏体不锈钢）",
+        "hrc": "48–52",
+        "max_shots": 1000000,
+        "gf_resistant": true,
+        "corrosion_resistant": true,
+        "mirror_polish": true,
+        "cost_index": 2.3
+      }
+    },
+    "steel_density_g_cm3": 7.85,
+    "support_pillar_area_ratio": [0.25, 0.3]
+  },
+  "cad_plugin_standards": {
+    "plugins": {
+      "VTE": {
+        "display_name": "UG 维特模具外挂 (VTE · 企业高频厂标)",
+        "cad_host": "Siemens NX (UG)",
+        "code_prefix": "VTE-STD",
+        "slider_actions": [
+          "按滑块头部包络尺寸自动派生滑块座、压条、耐磨块与铲鸡",
+          "自动在 A/B 模板生成 T 型滑槽、避空位、螺丝孔与定位销孔",
+          "自动执行滑块开合模行程与顶出运动干涉检查"
+        ],
+        "lifter_actions": [
+          "按斜顶头部尺寸与倾角 β 自动派生斜顶杆、锡青铜导向块与斜顶座",
+          "自动在顶出板生成 T 型导向槽及型芯避空孔",
+          "自动校核顶出行程与斜顶横向脱扣量"
+        ],
+        "cooling_actions": [
+          "按管径与回路自动生成直/斜运水孔并自动分色（进水蓝/出水红）",
+          "自动插入对应牙规快速水咀、内六角堵头、O型胶圈及隔水片并攻牙沉头",
+          "自动执行 8–10mm 运水安全距离干涉检测（防穿顶针/螺丝/胶位）"
+        ]
+      },
+      "YANXIU": {
+        "display_name": "燕秀 UG 模具外挂 (通用配件标准库)",
+        "cad_host": "Siemens NX (UG)",
+        "code_prefix": "YX-STD",
+        "slider_actions": [
+          "调用燕秀/MISUMI 通用滑块组件库匹配滑块座、压条与耐磨板",
+          "一键模板开框、生成定位波珠与限位块过孔",
+          "自动关联燕秀 BOM 标准件采购编码"
+        ],
+        "lifter_actions": [
+          "调用燕秀斜顶向导生成标准斜顶杆、导向块与底座",
+          "自动修剪顶针板让位槽与冷却避空",
+          "自动统计斜顶组件至燕秀标准件 BOM"
+        ],
+        "cooling_actions": [
+          "动态绘制运水回路并自动计算 O 型胶圈槽深/槽宽",
+          "一键点选水路口插入快换接头、PT 牙堵头与水井隔水片",
+          "执行运水安全壁厚检查并导出孔位坐标表"
+        ]
+      },
+      "CATIA_CAA": {
+        "display_name": "CATIA V5 / 3DX (Knowledgeware + CAA 对标包)",
+        "cad_host": "CATIA V5 / 3DEXPERIENCE",
+        "code_prefix": "CAT-CAA",
+        "slider_actions": [
+          "在 CATIA CCV/MTD 模块绑定特征树参数（Slider_Stroke / Angle_Alpha / Lock_Theta）",
+          "注入 Knowledgeware 显式 Rule 与 Check 红绿灯（校验 θ = α + 2° 与导槽留置 ≥ 2/3）",
+          "调用 DMU Kinematics (KIN) 执行开合模运动副干涉仿真与 FTA 三维公差标注"
+        ],
+        "lifter_actions": [
+          "在 CATIA MTD 批量实例化狗窝斜顶 PowerCopy 模板（按 quantity 阵列定位）",
+          "注入 Knowledgeware 倾角校验 Check（β ≤ 12° 绿灯 / 12–15° 黄灯 / >15° 红灯阻断）",
+          "执行 DMU Space Analysis (SPA) 相邻斜顶与筋位运动包络最小间隙检测"
+        ],
+        "cooling_actions": [
+          "在 CATIA MTD 运水特征集按参数驱动生成偶数循环直/斜冷却回路与 Ø18.5 水井",
+          "注入 Knowledgeware 规则自动校核水孔距型腔 25mm、间距 60mm 及 8–10mm 安全壁厚",
+          "关联生成 FTA (MBD) 水口 PT 牙规三维标注与标准件 BOM 清单"
+        ]
+      }
+    },
+    "slider_size_tiers": [
+      {
+        "tier": "SMALL",
+        "max_head_width_mm": 40,
+        "angle_pin_dia_mm": 12,
+        "press_bar_spec": "12×20mm (SKD11 淬硬)",
+        "wear_plate_spec": "T6mm 自润滑耐磨片",
+        "wedge_lock_spec": "小型嵌入式铲鸡 (H13 氮化)",
+        "bolt_spec": "M6 12.9级内六角螺丝",
+        "stopper_spec": "微型限位块 + Ø8 定位波珠"
+      },
+      {
+        "tier": "MEDIUM",
+        "max_head_width_mm": 80,
+        "angle_pin_dia_mm": 16,
+        "press_bar_spec": "16×25mm (SKD11 淬硬)",
+        "wear_plate_spec": "T8mm 铜基石墨自润滑耐磨块",
+        "wedge_lock_spec": "标准原身/镶拼铲鸡 (H13 氮化)",
+        "bolt_spec": "M8 12.9级内六角螺丝",
+        "stopper_spec": "标准限位块 + Ø10 定位波珠 + 弹簧"
+      },
+      {
+        "tier": "LARGE",
+        "max_head_width_mm": 9999,
+        "angle_pin_dia_mm": 22,
+        "press_bar_spec": "20×32mm (SKD11 淬硬)",
+        "wear_plate_spec": "T10mm 铜基石墨重型耐磨块",
+        "wedge_lock_spec": "重型定位铲鸡 (H13 HRC50)",
+        "bolt_spec": "M10 12.9级内六角螺丝",
+        "stopper_spec": "重型双螺丝限位块 + Ø12 定位波珠"
+      }
+    ],
+    "cooling_fittings_by_dia_mm": {
+      "6": {
+        "thread_spec": "PT1/8",
+        "fitting_spec": "快速水咀接头 PT1/8 (黄铜)",
+        "plug_spec": "内六角止水堵头 PT1/8",
+        "oring_spec": "氟橡胶 O 型胶圈 ID9×CS1.9mm (槽深1.45×宽2.6)",
+        "baffle_spec": "Ø6 微型不锈钢隔片"
+      },
+      "8.5": {
+        "thread_spec": "PT1/8",
+        "fitting_spec": "快速水咀接头 PT1/8 (黄铜·小型模 Ø8.5)",
+        "plug_spec": "内六角止水堵头 PT1/8",
+        "oring_spec": "氟橡胶 O 型胶圈 ID11×CS2.4mm (槽深1.85×宽3.2)",
+        "baffle_spec": "Ø8.5 黄铜隔水片 W6.5×T1.5mm"
+      },
+      "8": {
+        "thread_spec": "PT1/8",
+        "fitting_spec": "快速水咀接头 PT1/8 (黄铜)",
+        "plug_spec": "内六角止水堵头 PT1/8",
+        "oring_spec": "氟橡胶 O 型胶圈 ID11×CS2.4mm (槽深1.85×宽3.2)",
+        "baffle_spec": "Ø8 黄铜隔水片 W6×T1.5mm"
+      },
+      "11.5": {
+        "thread_spec": "PT1/4",
+        "fitting_spec": "快速水咀接头 PT1/4 (黄铜)",
+        "plug_spec": "内六角止水堵头 PT1/4",
+        "oring_spec": "氟橡胶 O 型胶圈 ID15×CS2.4mm (槽深1.85×宽3.2)",
+        "baffle_spec": "Ø11.5 黄铜隔水片 W10×T2.0mm"
+      },
+      "15": {
+        "thread_spec": "PT3/8",
+        "fitting_spec": "快速水咀接头 PT3/8 (黄铜)",
+        "plug_spec": "内六角止水堵头 PT3/8",
+        "oring_spec": "氟橡胶 O 型胶圈 ID18×CS2.4mm (槽深1.85×宽3.2)",
+        "baffle_spec": "Ø15 黄铜隔水片 W13×T2.5mm"
+      },
+      "18.5": {
+        "thread_spec": "PT1/2",
+        "fitting_spec": "重型水井接头 PT1/2 (黄铜)",
+        "plug_spec": "水井底座喉塞 PT1/2",
+        "oring_spec": "氟橡胶 O 型胶圈 ID22×CS2.4mm (槽深1.85×宽3.2)",
+        "baffle_spec": "Ø18.5 深区水井黄铜隔水片 W16×T2.5mm (顶端翻水距1.2~1.5D)"
+      }
+    }
+  }
+}
