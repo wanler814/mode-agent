@@ -1088,8 +1088,8 @@ export function createApp(options?: { persistToDisk?: boolean }) {
     res.send(JSON.stringify(session, null, 2));
   });
 
-  // V7.0: Post-Delivery Natural-Language Refinement Self-Loop (终审自然语言改进自循环)
-  app.post("/api/sessions/:id/refine", (req, res) => {
+  // V7.0: Post-Delivery Natural-Language Refinement Self-Loop (终审自然语言改进自循环 · 真双轨 LLM + 确定性引擎)
+  app.post("/api/sessions/:id/refine", async (req, res) => {
     const session = store.get(req.params.id);
     if (!session) {
       res.status(404).json({ error: "Session not found" });
@@ -1107,7 +1107,7 @@ export function createApp(options?: { persistToDisk?: boolean }) {
       return;
     }
     try {
-      const result = runPostDeliveryRefinementLoop(session, parsed.data.instruction, {
+      const result = await runPostDeliveryRefinementLoop(session, parsed.data.instruction, {
         autoOptimize: parsed.data.autoOptimize,
         saveEvolutionToKb: parsed.data.saveEvolutionToKb,
       });
@@ -1118,8 +1118,8 @@ export function createApp(options?: { persistToDisk?: boolean }) {
     }
   });
 
-  // V7.0: Explicit 4-Agent Adversarial Review, Auto-Heal & Self-Evolution
-  app.post("/api/sessions/:id/multi-agent-evolve", (req, res) => {
+  // V7.0: Explicit 4-Agent Adversarial Review, Auto-Heal & Self-Evolution (真双轨 LLM + 确定性引擎)
+  app.post("/api/sessions/:id/multi-agent-evolve", async (req, res) => {
     const session = store.get(req.params.id);
     if (!session) {
       res.status(404).json({ error: "Session not found" });
@@ -1136,14 +1136,18 @@ export function createApp(options?: { persistToDisk?: boolean }) {
       return;
     }
     try {
-      const evolution = runMultiAgentSelfEvolution(session, {
+      const evolution = await runMultiAgentSelfEvolution(session, {
         autoOptimize: parsed.data.autoOptimize ?? true,
         saveEvolutionToKb: parsed.data.saveEvolutionToKb ?? true,
       });
+      const engineBadge =
+        evolution.poweredBy === "live_llm"
+          ? `Live LLM (${evolution.modelName ?? "API"})`
+          : "离线确定性引擎";
       session.messages.push(
         createChatMessage(
           "system",
-          `**🤖 多 Agent 对抗审查与自进化完成（Gen ${evolution.generation} · 评分 ${evolution.initialScore} → ${evolution.finalScore}/100）**\n` +
+          `**🤖 多 Agent 对抗审查与自进化完成（Gen ${evolution.generation} · 评分 ${evolution.initialScore} → ${evolution.finalScore}/100 · ${engineBadge}）**\n` +
             `• 设计 Agent → 审查 Agent → 优化 Agent → 进化 Agent 已完成 2 轮收敛博弈，当前经验库共沉淀 **${evolution.evolvedRuleCount}** 条工程策略。`,
           `4-Agent · Gen ${evolution.generation}`,
           evolution.converged ? "PASS" : "WARN"

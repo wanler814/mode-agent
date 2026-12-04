@@ -185,6 +185,19 @@ export function DemoBackendDrawer({
                     <div className="text-[11px] text-indigo-800 mt-0.5">
                       独立审查打分 → 跨节点自动整改收敛 → 蒸馏策略写入经验库
                     </div>
+                    {session.multiAgentEvolution && (
+                      <div className="mt-1">
+                        {session.multiAgentEvolution.poweredBy === "live_llm" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold">
+                            🧠 Live LLM 驱动 ({session.multiAgentEvolution.modelName ?? "API"}) + 确定性物理核验
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-semibold">
+                            ⚡ 离线确定性引擎（右上角「模型」配置 API Key 后自动升级为真大模型 4-Agent 独立博弈）
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {onRunMultiAgentEvolution && (
                     <button
@@ -245,10 +258,21 @@ export function DemoBackendDrawer({
                       <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1.5 ${tone}`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-slate-900">{m.agentLabel}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-white/80 border border-slate-200 text-[10px] font-semibold text-slate-600">
-                            Round {m.round}
-                            {m.scoreAfter !== undefined ? ` · ${m.scoreAfter}/100` : ""}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {m.poweredBy === "live_llm" ? (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-bold">
+                                Live LLM{m.modelName ? ` · ${m.modelName}` : ""}
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded bg-white/70 border border-slate-200 text-slate-500 text-[10px]">
+                                确定性规则
+                              </span>
+                            )}
+                            <span className="px-2 py-0.5 rounded-full bg-white/80 border border-slate-200 text-[10px] font-semibold text-slate-600">
+                              Round {m.round}
+                              {m.scoreAfter !== undefined ? ` · ${m.scoreAfter}/100` : ""}
+                            </span>
+                          </div>
                         </div>
                         <div className="font-semibold text-slate-800">{m.actionTitle}</div>
                         <p className="text-slate-600 leading-relaxed">{m.summary}</p>

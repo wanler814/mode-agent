@@ -719,6 +719,8 @@ export interface MultiAgentMessage {
   findings: string[];
   appliedPatchSummary?: string;
   scoreAfter?: number;
+  poweredBy?: "live_llm" | "deterministic";
+  modelName?: string;
   timestamp: string;
 }
 
@@ -729,6 +731,8 @@ export interface MultiAgentEvolutionState {
   converged: boolean;
   roundsRun: number;
   evolvedRuleCount: number;
+  poweredBy?: "live_llm" | "deterministic";
+  modelName?: string;
   messages: MultiAgentMessage[];
   lastRunAt: string;
 }
