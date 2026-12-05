@@ -1,6 +1,6 @@
 # MoldAgent Studio — 架构选型与排错复盘文档（工业注塑模具全流程开发智能体）
 
-> **定位**：面向汽车大型外饰件（旗舰样板：汽车前风窗通风盖板/前窗盖）的 **工业级注塑模具全流程开发智能体与 CAD 双向协同插件平台**。严格遵循「**LLM 负责语义理解与经验提炼，确定性引擎负责物理计算与红线裁决**」的工业零幻觉架构，实现从自然语言需求 → 6 大系统工程表单 → 网页 3D 数字孪生 → **FreeCAD 1.1 真实 B-Rep 布尔拆模与双向实时审查** 的端到端闭环。
+> **定位**：面向多档精度汽车工业结构件（**激光雷达光学定位支架 `±0.04mm` / 汽车前窗盖 `±0.20mm` / 动力电池包线束支架 `±0.45mm`**）的 **工业级注塑模具全流程多 Agent 协同进化与 CAD 双向插件平台（V7.1）**。严格遵循「**LLM 负责语义理解、独立角色博弈与经验提炼，确定性引擎负责物理计算与红线裁决**」的零幻觉架构，打通自然语言需求 → 6 大系统工程表单 → **终审自然语言改进自循环与 4-Agent 自进化** → 网页 3D 数字孪生 → **FreeCAD 1.1 真实 B-Rep 布尔拆模与双向实时审查** 闭环。
 
 ---
 
@@ -10,7 +10,7 @@
 
 | 核心工程阶段 | 本系统对应节点 | 工业知识与标准来源 | 关键确定性规则与工程红线 |
 | :--- | :--- | :--- | :--- |
-| **阶段 1：产品 DFM 与放缩分模** | `01 成型与分型分模` | 主机厂汽车外饰 DFM 规范、DIN 16742 公差、HASCO/LKM/DME 模架标准、PP+EPDM-TD20 物性表 | 各向异性放缩（流向 0.9% / 垂直向 1.15%）、厚薄比 $\le 1.5:1$、咬花皮纹拔模斜度 $\ge 4.25^\circ$、料块单边余量 $\ge +50\text{ mm}$、CNC 加工公差 $= 1/3$ 制品公差、AI 分模缝隙诊断（替代人工二分法） |
+| **阶段 1：产品 DFM、精度分级与放缩分模** | `01 成型与分型分模` | 主机厂 DFM 规范、DIN 16742（TG4/TG6/TG8）、HASCO/LKM/DME 模架、PP-TD20 / PBT+30%GF / PA66+30%GF 物性表 | 各向异性放缩、厚薄比 $\le 1.5:1$、咬花拔模与料块单边余量 $\ge +50\text{ mm}$；**3 档工业精度与曲面/凹凸面补偿**（TG4 精密级 5 轴 `0.04mm` 步距 + 慢走丝镶件 + 反变形预补偿；TG6 A 级曲面 `0.12mm`；TG8 结构级 `0.28mm`）；AI 分模缝隙诊断 |
 | **阶段 2：侧抽芯机构设计** | `02 抽芯系统` | UG 维特（VTE）/ 燕秀外挂标准、汽车前窗盖狗窝（Doghouse）卡扣模具设计规范 | 侧向抽芯行程 $S = D + 3\text{ mm}$、滑块驱动选型（深腔/长行程优先液压油缸，常规用 $18^\circ\sim22^\circ$ 斜导柱）、16 组内部狗窝卡扣匹配独立斜顶与防干涉间距校核 |
 | **阶段 3：顶出系统运动校核** | `03 顶出系统` | 汽车大型注塑模顶出平衡与斜顶运动学规范 | **全模唯一共用顶出距离** $H_{\text{eject}}$ 反算每组斜顶倾角 $\beta = \arctan(S/H) \le 12^\circ$（超 $12^\circ$ 红线 `BLOCK` 阻断）；顶距上限 $\le 160\text{ mm}$（超限 `WARN`）；主力顶杆 $\ge \varnothing 12/\varnothing 16\text{ mm}$ |
 | **阶段 4：随形冷却与热平衡** | `04 冷却系统` | 注塑模热平衡经验公式、深孔钻加工与水井隔水片规范 | 水路孔径（$\varnothing 8.5/\varnothing 11.5/\varnothing 15\text{ mm}$）、距胶 $1.5D\sim2D$、距间 $3D\sim4D$、与顶杆/滑块安全避让 $\ge 8\text{ mm}$（红线 `BLOCK`）、深腔区域自动派生黄铜隔水片水井与随形斜水路 |
@@ -21,9 +21,10 @@
 ## 二、技术架构选型与状态机流转图
 
 ### 核心架构选型理由
-1. **确定性规则引擎 + 双轨 LLM 架构（TypeScript Monorepo：`shared / backend / frontend`）**：LLM 仅用于自然语言参数抽取与经验草稿提炼；当无 API Key 或处于工厂内网离线环境时，本地正则/词典双轨抽取 + 确定性引擎保证 **100% 离线零门槛可用、零计算幻觉**。
-2. **SSE 实时流式推送 + 严格前沿增量重算**：按步进模式逐系统产出独立表单与 `ReasoningStep` 推理轨迹，人工局部改参时通过 `getExecutedFrontierIndex()` 锁定上游、仅重算「改参节点 → 已执行前沿」，避免破坏上游审定结论或越界偷跑下游节点。
-3. **浏览器 3D（Three.js）+ FreeCAD 1.1 官方插件（`MoldAgentBridge`）双端联动**：通过标准 `package.xml` 插件与纯 HTTP 协议实现跨机器推广，设计师在 FreeCAD 改完 `00_零件参数总控表` 可一键回传 AI 复核并在 3D 视口标红/标黄告警。
+1. **确定性规则引擎 + 真双轨 4-Agent 自进化架构（TypeScript Monorepo：`shared / backend / frontend`）**：
+   - 后台显式编排 `DesignerAgent`（设计基线）↔ `ReviewerAgent`（0–100 独立体检打分）↔ `OptimizerAgent`（跨节点物理自愈整改）↔ `EvolutionAgent`（蒸馏 `PolicyPatch` 写入经验库并递增进化代数 `Gen N`）；配置 API Key 时 4 个角色并行调用真实大模型 API 并在卡片标示 `Live LLM` 徽章，离线/无 Key 自动无缝降级确定性引擎，保证 **100% 离线可用、零计算幻觉**。
+2. **终审自然语言改进自循环 + 严格前沿增量重算**：在 `06 排气交付` 底部提供自然语言改进对话框（`POST /api/sessions/:id/refine`），将任意口语化改进意见双轨解析为跨节点参数补丁并驱动 4-Agent 收敛，记录 `v1 → v2 → v3` 评分演化与快照回溯；局部改参通过 `getExecutedFrontierIndex()` 锁定上游已审节点、严守执行前沿。
+3. **3 档精度专属 3D 几何 + FreeCAD 1.1 官方双向插件（`MoldAgentBridge`）**：网页 Three.js 与 FreeCAD 1.1 同步支持 3 类汽车工业结构件专属 3D 实体建模，通过标准 `package.xml` 插件与纯 HTTP 协议实现跨机推广与 FreeCAD 改参回传 AI 3D 变红/黄告警闭环。
 
 ### 状态机流转图（Mermaid）
 
@@ -50,6 +51,10 @@ stateDiagram-v2
     ExpertRuleOverride --> ContinualLearningKB: 写入毕业特例/策略补丁(92%绿灯)
     ContinualLearningKB --> Pipeline: 后续工单自动生效
 
+    Node6_Delivery --> PostDeliverySelfLoop: 06 终审自然语言改进自循环 (/refine)
+    PostDeliverySelfLoop --> MultiAgentEvolve: 4-Agent对抗收敛 (Design->Review->Optimize->Evolve)
+    MultiAgentEvolve --> ContinualLearningKB: 自动蒸馏策略写入知识库 (Gen N+1)
+    MultiAgentEvolve --> FreeCADBidirectional: 收敛后一键同步 FreeCAD 1.1 实模
     Node6_Delivery --> FreeCADBidirectional: 推送至 FreeCAD 1.1 真实B-Rep布尔拆模
     FreeCADBidirectional --> IncrementalRecalc: FreeCAD总控表改参 -> HTTP pull-back
     IncrementalRecalc --> FreeCADBidirectional: 返回PASS/WARN/BLOCK + 3D红黄告警 + 网页免刷新同步
@@ -85,4 +90,4 @@ stateDiagram-v2
 - **架构/代码级修复**：
   1. 后端编译内核统一改用 FreeCAD 自带 `bin/python.exe`（`PYTHONUTF8=1` 全 Unicode 兼容），1.4~4 秒稳定完成 OpenCASCADE 9 截面放样弧面前窗盖 + `Part.cut` 布尔型腔拆模；
   2. 导出 `.STEP` 时自动临时切换为规范 ASCII+精确尺寸命名（如 `01_CowlGrille_1594x298x111_T2.5mm`）彻底根除乱码；
-  3. 研发官方标准 `MoldAgentBridge` 插件（`package.xml` + 无 `__file__` 的 `InitGui.py` + `QtGui.QAction` 兼容层），在 FreeCAD 桌面 GUI 环境原生建树（全中文无乱码 + 8 模块彩色半透明 + 自动宽列宽 `00_零件参数总控表` + 3D 尺寸标牌），并通过纯 HTTP `pull-back` 接口实现 **FreeCAD 改参 → AI 复核 → 违规 3D 零件变红/黄告警 + 三按钮跳转改参 + 网页免刷新同步** 的跨机双端闭环（26 / 26 自动化测试全绿验证）。
+  3. 研发官方标准 `MoldAgentBridge` 插件（`package.xml` + 无 `__file__` 的 `InitGui.py` + `QtGui.QAction` 兼容层），在 FreeCAD 桌面 GUI 环境原生建树（全中文无乱码 + 3 类工业件专属 3D 几何 + 8 模块彩色半透明 + 自动宽列宽 `00_零件参数总控表` + 3D 尺寸标牌），并通过纯 HTTP `pull-back` 接口实现 **FreeCAD 改参 → AI 复核 → 违规 3D 零件变红/黄告警 + 三按钮跳转改参 + 网页免刷新同步** 的跨机双端闭环（28 / 28 自动化测试全绿验证）。
