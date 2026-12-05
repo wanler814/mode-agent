@@ -131,12 +131,14 @@ export function UgMoldViewport({
       {/* Top Bar */}
       <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${n1 ? "bg-emerald-400" : "bg-slate-500"}`}
+          />
           <span className="font-semibold text-slate-100 truncate">
-            UG 参数化实时视口 · {n1?.partName ?? session.title}.prt
+            {n1 ? `UG 参数化实时视口 · ${n1.partName}.prt` : "UG 参数化实时视口 · 等待需求导入"}
           </span>
           <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800 text-[10px] font-num">
-            PMI 实时联动
+            {n1 ? "PMI 实时联动" : "待建模"}
           </span>
         </div>
 
@@ -223,7 +225,35 @@ export function UgMoldViewport({
         </div>
       </div>
 
-      {viewMode === "3d" ? (
+      {!n1 ? (
+        <div className="relative h-[228px] bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:18px_18px] flex flex-col items-center justify-center text-center px-6 select-none">
+          {/* Subtle CAD Coordinate Triad in Bottom-Left */}
+          <svg
+            viewBox="0 0 80 70"
+            className="w-16 h-14 absolute bottom-3 left-4 opacity-55 pointer-events-none"
+            aria-hidden="true"
+          >
+            <g transform="translate(18, 52)">
+              <line x1="0" y1="0" x2="0" y2="-30" stroke="#ef4444" strokeWidth="2" />
+              <text x="-7" y="-34" fill="#f87171" fontSize="9" fontWeight="bold">+Z</text>
+              <line x1="0" y1="0" x2="30" y2="0" stroke="#38bdf8" strokeWidth="2" />
+              <text x="34" y="3" fill="#7dd3fc" fontSize="9">X</text>
+              <line x1="0" y1="0" x2="14" y2="-11" stroke="#34d399" strokeWidth="1.5" />
+              <text x="17" y="-13" fill="#6ee7b7" fontSize="9">Y</text>
+            </g>
+          </svg>
+
+          <div className="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center mb-2.5 text-slate-400">
+            <Box className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="text-xs font-semibold text-slate-200">
+            CAD 参数化视口已就绪 · 暂无制品几何
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1 max-w-md leading-relaxed">
+            请在左侧输入框粘贴自然语言模具需求，或点击上方工业样板预设，系统完成 01 成型解析后将自动生成 2D PMI 尺寸图与 3D 装配体模型。
+          </p>
+        </div>
+      ) : viewMode === "3d" ? (
         <UgMold3DViewer session={session} selectedNodeId={selectedNodeId} />
       ) : (
       <>
